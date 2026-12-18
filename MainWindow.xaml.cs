@@ -16,17 +16,20 @@ namespace PromptHannis;
 public sealed partial class MainWindow : Window
 {
     // Minimum window size in DIPs (scaled by DPI).
-    private const int MinWidth = 280;
+    private const int MinWidth = 320;
     private const int MinHeight = 180;
 
     // Text and settings are auto-saved here so they survive restarts.
     private static readonly string SaveDir =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PromptHannis");
     private static readonly string SavePath = Path.Combine(SaveDir, "text.txt");
+    private static readonly string PinPath = Path.Combine(SaveDir, "pinned.txt");
     private static readonly string OpacityPath = Path.Combine(SaveDir, "opacity.txt");
 
     private readonly DispatcherQueueTimer _saveTimer;
     private readonly IntPtr _hwnd;
+    private readonly PromptSync _cloud;
+    private readonly DispatcherQueueTimer _cloudTimer;
 
     public MainWindow()
     {
@@ -57,13 +60,33 @@ public sealed partial class MainWindow : Window
         _saveTimer.Tick += (_, _) => Save();
 
         Load();
-        Closed += (_, _) => Save();
+        _cloud = new PromptSync(SaveDir, _lifetime.Token);
+        RestoreRecording();
+        TrackTranscript();
+        _cloud.Refresh();
+        _cloudTimer = DispatcherQueue.CreateTimer();
+        _cloudTimer.Interval = TimeSpan.FromSeconds(45);
+        _cloudTimer.Tick += (_, _) => _cloud.Refresh();
+        _cloudTimer.Start();
+        AppWindow.Closing += (_, args) =>
+        {
+            if (_mic == null) return;
+            args.Cancel = true;
+            _closing = true;
+            StopVoice();
+        };
+        Closed += (_, _) => { _cloudTimer.Stop(); Save(); _lifetime.Cancel(); _retry?.Cancel(); _settings?.Close(); };
 
         var copyAccel = new KeyboardAccelerator { Key = VirtualKey.C, Modifiers = VirtualKeyModifiers.Control | VirtualKeyModifiers.Shift };
         copyAccel.Invoked += (_, e) => { CopyAll(); e.Handled = true; };
         Editor.KeyboardAccelerators.Add(copyAccel);
 
-        Activated += (_, _) => Editor.Focus(FocusState.Programmatic);
+        Activated += (_, args) =>
+        {
+            if (args.WindowActivationState == WindowActivationState.Deactivated) return;
+            Editor.Focus(FocusState.Programmatic);
+            _cloud.Refresh();
+        };
     }
 
     private void SetTopmost(bool on)
@@ -86,19 +109,24 @@ public sealed partial class MainWindow : Window
 
     private void ClearButton_Click(object sender, RoutedEventArgs e)
     {
+        SavePromptEdit();
+        _linked = null;
         Editor.Text = string.Empty;
         Editor.Focus(FocusState.Programmatic);
     }
 
-    private void CopyAll()
+    private void CopyAll() => CopyText(Editor.Text);
+
+    internal static void CopyText(string text)
     {
         var data = new DataPackage();
-        data.SetText(Editor.Text);
+        data.SetText(text);
         Clipboard.SetContent(data);
     }
 
     private void Editor_TextChanged(object sender, Microsoft.UI.Xaml.Controls.TextChangedEventArgs e)
     {
+        if (_entry?.OriginalText != null) UpdateRetryButton();
         _saveTimer.Stop();
         _saveTimer.Start();
     }
@@ -123,6 +151,18 @@ public sealed partial class MainWindow : Window
         SetLayeredWindowAttributes(_hwnd, 0, alpha, LWA_ALPHA);
     }
 
+    internal PortableConfig CaptureConfig(VoiceOptions voice) =>
+        new(voice, OpacitySlider.Value, PinButton.IsChecked == true);
+
+    internal void ApplyConfig(PortableConfig config)
+    {
+        config.Voice.Save();
+        PinButton.IsChecked = config.Pinned;
+        OpacitySlider.Value = config.Opacity;
+        Save();
+        _cloud.Refresh();
+    }
+
     // ---- Persistence ----
 
     private void Load()
@@ -133,6 +173,11 @@ public sealed partial class MainWindow : Window
             {
                 Editor.Text = File.ReadAllText(SavePath);
                 Editor.SelectionStart = Editor.Text.Length;
+            }
+            if (File.Exists(PinPath) && bool.TryParse(File.ReadAllText(PinPath), out bool pinned))
+            {
+                PinButton.IsChecked = pinned;
+                SetTopmost(pinned);
             }
             if (File.Exists(OpacityPath) &&
                 double.TryParse(File.ReadAllText(OpacityPath), NumberStyles.Float, CultureInfo.InvariantCulture, out var op))
@@ -150,6 +195,8 @@ public sealed partial class MainWindow : Window
         {
             Directory.CreateDirectory(SaveDir);
             File.WriteAllText(SavePath, Editor.Text);
+            SavePromptEdit();
+            File.WriteAllText(PinPath, (PinButton.IsChecked == true).ToString());
             File.WriteAllText(OpacityPath, OpacitySlider.Value.ToString(CultureInfo.InvariantCulture));
         }
         catch { /* best effort */ }

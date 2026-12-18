@@ -8,10 +8,10 @@
         <MicaBackdrop />
     </Window.SystemBackdrop>
 
-    <Grid RowDefinitions="Auto,*,Auto">
+    <Grid RowDefinitions="Auto,*,Auto,Auto">
         <Grid.Resources>
             <Style x:Key="BarButton" TargetType="Button">
-                <Setter Property="Padding" Value="8,4" />
+                <Setter Property="Padding" Value="6,4" />
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="BorderThickness" Value="0" />
             </Style>
@@ -41,32 +41,53 @@
                  TextChanged="Editor_TextChanged" />
 
         <!-- Bottom toolbar -->
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right"
-                    Spacing="2" Margin="8,4,8,6">
-            <Button Style="{StaticResource BarButton}" ToolTipService.ToolTip="Opacity">
-                <FontIcon Glyph="&#xE790;" FontSize="14" />
-                <Button.Flyout>
-                    <Flyout Placement="Top">
-                        <StackPanel Spacing="6">
-                            <TextBlock x:Name="OpacityLabel" HorizontalAlignment="Center"
-                                       Style="{StaticResource CaptionTextBlockStyle}" />
-                            <Slider x:Name="OpacitySlider" Orientation="Vertical" Height="140"
-                                    HorizontalAlignment="Center"
-                                    Minimum="20" Maximum="100" StepFrequency="5" Value="100"
-                                    IsThumbToolTipEnabled="False"
-                                    ValueChanged="OpacitySlider_ValueChanged" />
-                        </StackPanel>
-                    </Flyout>
-                </Button.Flyout>
-            </Button>
-            <Button Style="{StaticResource BarButton}" Click="CopyButton_Click"
-                    ToolTipService.ToolTip="Copy all (Ctrl+Shift+C)">
-                <FontIcon Glyph="&#xE8C8;" FontSize="14" />
-            </Button>
-            <Button Style="{StaticResource BarButton}" Click="ClearButton_Click"
-                    ToolTipService.ToolTip="Clear">
-                <FontIcon Glyph="&#xE74D;" FontSize="14" />
-            </Button>
-        </StackPanel>
+        <TextBlock x:Name="VoiceStatus" Grid.Row="2" Margin="10,4,10,0" Visibility="Collapsed"
+                   TextTrimming="CharacterEllipsis" Style="{StaticResource CaptionTextBlockStyle}" />
+        <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto" Margin="6,4,6,6">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+                <Button x:Name="Mic" Style="{StaticResource BarButton}" Click="Mic_Click" ToolTipService.ToolTip="开始录音">
+                    <FontIcon x:Name="MicIcon" Glyph="&#xE720;" FontSize="16"/>
+                </Button>
+                <Button Style="{StaticResource BarButton}" Click="CopyButton_Click" ToolTipService.ToolTip="复制全文 (Ctrl+Shift+C)">
+                    <FontIcon Glyph="&#xE8C8;" FontSize="14"/>
+                </Button>
+                <Button x:Name="ClearEditor" Style="{StaticResource BarButton}" Click="ClearButton_Click"
+                        ToolTipService.ToolTip="清空">
+                    <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                </Button>
+                <Button x:Name="RetryVoice" Style="{StaticResource BarButton}" IsEnabled="False"
+                        Click="RetryVoice_Click" Content="重新转写" FontSize="12"
+                        ToolTipService.ToolTip="应用后台准备的完整转写"/>
+                <Button x:Name="CleanButton" Style="{StaticResource BarButton}" Content="去语气词" FontSize="12"
+                        Click="Polish_Click" IsEnabled="False" ToolTipService.ToolTip="去除语气词，右键可撤销">
+                    <Button.ContextFlyout>
+                        <MenuFlyout>
+                            <MenuFlyoutItem x:Name="UndoPolish" Text="撤销去语气词" Visibility="Collapsed" Click="UndoPolish_Click"/>
+                        </MenuFlyout>
+                    </Button.ContextFlyout>
+                </Button>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
+                <Button Style="{StaticResource BarButton}" ToolTipService.ToolTip="透明度">
+                    <FontIcon Glyph="&#xE790;" FontSize="14" />
+                    <Button.Flyout>
+                        <Flyout Placement="Top">
+                            <StackPanel Spacing="6">
+                                <TextBlock x:Name="OpacityLabel" HorizontalAlignment="Center"
+                                           Style="{StaticResource CaptionTextBlockStyle}" />
+                                <Slider x:Name="OpacitySlider" Orientation="Vertical" Height="140"
+                                        HorizontalAlignment="Center"
+                                        Minimum="20" Maximum="100" StepFrequency="5" Value="100"
+                                        IsThumbToolTipEnabled="False"
+                                        ValueChanged="OpacitySlider_ValueChanged" />
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+                <Button x:Name="Settings" Style="{StaticResource BarButton}" Click="Settings_Click" ToolTipService.ToolTip="设置">
+                    <FontIcon Glyph="&#xE713;" FontSize="14"/>
+                </Button>
+            </StackPanel>
+        </Grid>
     </Grid>
 </Window>

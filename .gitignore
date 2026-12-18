@@ -15,3 +15,23 @@
 
 # Local screenshots / scratch
 .shots/
+
+# Local data, private configuration and exported backups
+*.phconfig
+*.phconfig.*
+*.dat
+.env
+.env.*
+prompts.json*
+last-recording.json*
+text.txt
+opacity.txt
+pinned.txt
+Recordings/
+Transcripts/
+*.wav
+*.opus
+*.mp3
+*.pfx
+*.pem
+*.key

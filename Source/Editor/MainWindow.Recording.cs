@@ -13,7 +13,7 @@ namespace PromptHannis;
 
 public sealed partial class MainWindow
 {
-    private static string Recordings => Path.Combine(SaveDir, "Recordings");
+    internal static string Recordings => Path.Combine(SaveDir, "Recordings");
     private VoiceSettingsWindow? _settings;
     private WaveInEvent? _mic;
     private string _path = "";
@@ -41,8 +41,8 @@ public sealed partial class MainWindow
         if (!Directory.Exists(Recordings)) return;
         try
         {
-            var last = new DirectoryInfo(Recordings).EnumerateFiles()
-                .Where(f => f.Length > 46 && f.Extension is ".wav" or ".opus").MaxBy(f => f.Name);
+            TrimRecordings();
+            var last = RecordingStorage.List(Recordings).LastOrDefault(f => f.Length > 46);
             if (last == null) return;
             _path = last.FullName;
             _clips.Add(Path.GetFileNameWithoutExtension(_path));
@@ -67,6 +67,16 @@ public sealed partial class MainWindow
             }
         }
         catch { Status("上次录音信息恢复失败"); }
+    }
+
+    private void TrimRecordings()
+    {
+        try { RecordingStorage.Trim(Recordings); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Status("录音清理未完成，下次自动重试");
+        }
+        if (_clips.Any(stem => !File.Exists(ResolveClip(stem)))) _canAppend = false;
     }
 
     private void ShowPreview(string text)
@@ -248,7 +258,7 @@ public sealed partial class MainWindow
     private async void FinishVoice(WaveFileWriter? writer, Dictation? dictation, bool interrupted)
     {
         Mic.IsEnabled = NewMic.IsEnabled = false;
-        (VoiceOptions Options, Task<string> Prepared, VoiceEntry Expected, string Stem, bool Interrupted, bool RealtimeOk)? pendingApply = null;
+        Func<Task>? pendingApply = null;
         try
         {
             _mic?.Dispose();
@@ -282,7 +292,10 @@ public sealed partial class MainWindow
                 }
                 else Status("实时识别不完整，等待完整转写");
                 if (expected != null)
-                    pendingApply = (options, prepared, expected, stem, interrupted, _canAppend);
+                {
+                    bool realtimeOk = _canAppend;
+                    pendingApply = () => ApplyPrepared(options, prepared, expected, stem, interrupted, realtimeOk);
+                }
             }
             else WriteTranscript(VoiceEntry.Prefix(Editor.Text), entry);
             if (interrupted) Status("录音中断，请检查文件");
@@ -299,8 +312,24 @@ public sealed partial class MainWindow
             ResetMicButtons();
             Settings.IsEnabled = Mic.IsEnabled = NewMic.IsEnabled = true;
             if (_closing) Close();
+            else _ = FinishArchive(pendingApply);
         }
-        if (!_closing && pendingApply is { } apply)
-            _ = ApplyPrepared(apply.Options, apply.Prepared, apply.Expected, apply.Stem, apply.Interrupted, apply.RealtimeOk);
+    }
+
+    private async Task FinishArchive(Func<Task>? pendingApply)
+    {
+        if (pendingApply != null) await pendingApply();
+        else if (_prepared != null) await _prepared;
+        await _archiving;
+        await _files.WaitAsync();
+        try
+        {
+            // A newer batch owns cleanup if it started while this one was transcribing.
+            if (_lifetime.IsCancellationRequested || _mic != null || _prepared?.IsCompleted == false ||
+                !_archiving.IsCompleted) return;
+            TrimRecordings();
+            if (!File.Exists(_path)) CleanButton.IsEnabled = false;
+        }
+        finally { _files.Release(); }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml.Controls;
@@ -43,6 +44,7 @@ public sealed partial class VoiceSettingsWindow : Window
             UpdatePreview();
             ChatPage.Visibility = Tabs.SelectedItem == Tabs.Items[1] ? Visibility.Visible : Visibility.Collapsed;
             StoragePage.Visibility = Tabs.SelectedItem == Tabs.Items[2] ? Visibility.Visible : Visibility.Collapsed;
+            if (StoragePage.Visibility == Visibility.Visible) RefreshStorage();
             Feedback.Text = "";
             bool history = Tabs.SelectedItem == Tabs.Items[3];
             Scroller.Visibility = history ? Visibility.Collapsed : Visibility.Visible;
@@ -52,6 +54,23 @@ public sealed partial class VoiceSettingsWindow : Window
         };
         Populate(settings);
         InputPicker.SelectionChanged += (_, _) => UpdatePreview();
+    }
+
+    private void RefreshStorage()
+    {
+        try
+        {
+            long bytes = Directory.Exists(MainWindow.Recordings)
+                ? RecordingStorage.List(MainWindow.Recordings).Sum(file => file.Length) : 0;
+            StorageUsage.Text = $"{bytes / 1048576d:0.0} / {RecordingStorage.Limit / 1048576} MB";
+            StorageBar.Value = Math.Min(100, 100d * bytes / RecordingStorage.Limit);
+            StorageBar.Visibility = Visibility.Visible;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            StorageUsage.Text = "暂时无法读取 · 上限 50 MB";
+            StorageBar.Visibility = Visibility.Collapsed;
+        }
     }
 
     private void Populate(VoiceOptions settings)

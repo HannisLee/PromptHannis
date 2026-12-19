@@ -10,6 +10,7 @@ if (Test-Path "$localSdk\sdk\10.*") {
 $name = "PromptHannis-$Version"
 $dest = Join-Path $root "bin\portable\$Version\win-x64"
 dotnet publish "$root\PromptHannis.csproj" -c Release -r win-x64 -p:Platform=x64 `
+    -p:OutputPath=bin/portable-build/ -p:IntermediateOutputPath=obj/portable-build/ `
     --self-contained true -p:EnableMsixTooling=true -p:PublishSingleFile=true `
     -p:IncludeAllContentForSelfExtract=true -p:EnableCompressionInSingleFile=true `
     -p:DebugType=None -p:DebugSymbols=false "-p:AssemblyName=$name" "-p:Version=$Version" -o $dest

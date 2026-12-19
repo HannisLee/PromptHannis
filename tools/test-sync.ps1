@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $test = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([Guid]::NewGuid().ToString()))
 foreach ($name in 'CloudPrompt.cs','PromptSync.cs') {
-    Copy-Item -LiteralPath (Join-Path $root $name) -Destination $test
+    Copy-Item -LiteralPath (Join-Path $root "Source/History/$name") -Destination $test
 }
 @"
 <Project Sdk="Microsoft.NET.Sdk">

@@ -2,8 +2,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $test = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([Guid]::NewGuid().ToString()))
-foreach ($name in 'VoiceOptions.cs','VoiceOptions.Polish.cs','PortableConfig.cs') {
-    Copy-Item -LiteralPath (Join-Path $root $name) -Destination $test
+foreach ($name in 'VoiceOptions.cs','PortableConfig.cs') {
+    Copy-Item -LiteralPath (Join-Path $root "Source/Settings/$name") -Destination $test
 }
 @"
 <Project Sdk="Microsoft.NET.Sdk">

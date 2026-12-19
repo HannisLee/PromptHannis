@@ -4,6 +4,10 @@ Windows 桌面提示词编辑器。支持置顶、透明度调节、实时听写
 
 **单击托盘图标**打开编辑器，右键可进入设置或退出。最小化后可从托盘恢复，关闭主窗口会退出应用。
 
+## 开机自启
+
+在「设置 → 常规」中打开「开机自启」，更改立即生效。默认关闭。开启后，当前用户登录 Windows 时应用会进入托盘，手动运行仍会打开编辑器。自启偏好只保存在本机，移动程序或升级到新文件名后，请在新版本中重新开启。
+
 ## 录音与历史
 
 - 在设置中选择麦克风并配置转写服务。自动复制默认使用本次转写原文，可切换为关闭或润色后的文本。
@@ -32,9 +36,10 @@ Windows 桌面提示词编辑器。支持置顶、透明度调节、实时听写
 
 ```powershell
 dotnet build PromptHannis.csproj -c Release -p:Platform=x64 -r win-x64
+.\tools\test-startup.ps1
 .\tools\test-storage.ps1
 .\tools\test-sync.ps1
 .\tools\test-config.ps1
 ```
 
-三个测试脚本使用临时目录和模拟数据。确认没有录音正在进行后，可运行 `.\tools\restart.ps1` 重新构建并启动本工作区的 Release 版本。
+四个测试脚本使用临时目录、临时注册表项和模拟数据。确认没有录音正在进行后，可运行 `.\tools\restart.ps1` 重新构建并启动本工作区的 Release 版本。

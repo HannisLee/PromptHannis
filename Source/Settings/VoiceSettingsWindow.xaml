@@ -22,7 +22,7 @@
         <Grid x:Name="Caption" Background="Transparent">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0" Spacing="10">
                 <Image Source="ms-appx:///Assets/AppIcon.png" Width="16" Height="16"/>
-                <TextBlock Text="PromptHannis" Style="{StaticResource CaptionTextBlockStyle}"/>
+                <TextBlock x:Name="ProductVersion" Style="{StaticResource CaptionTextBlockStyle}"/>
             </StackPanel>
         </Grid>
         <StackPanel Grid.Row="1" Margin="28,10,28,12" Spacing="12">
@@ -37,10 +37,22 @@
                 <SelectorBarItem Text="文字润色"><SelectorBarItem.Icon><FontIcon Glyph="&#xE70F;"/></SelectorBarItem.Icon></SelectorBarItem>
                 <SelectorBarItem Text="录音存档"><SelectorBarItem.Icon><FontIcon Glyph="&#xE8B7;"/></SelectorBarItem.Icon></SelectorBarItem>
                 <SelectorBarItem Text="提示词历史"><SelectorBarItem.Icon><FontIcon Glyph="&#xE81C;"/></SelectorBarItem.Icon></SelectorBarItem>
+                <SelectorBarItem Text="常规"><SelectorBarItem.Icon><FontIcon Glyph="&#xE713;"/></SelectorBarItem.Icon></SelectorBarItem>
             </SelectorBar>
         </StackPanel>
         <ScrollViewer Grid.Row="2" x:Name="Scroller">
             <Grid Margin="28,4,28,20">
+                <StackPanel x:Name="GeneralPage" Visibility="Collapsed" Style="{StaticResource Card}" VerticalAlignment="Top">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel Spacing="4" VerticalAlignment="Center">
+                            <TextBlock Text="开机自启" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                            <TextBlock Text="登录 Windows 后在系统托盘中启动，单击托盘图标打开编辑器。" Style="{StaticResource Hint}"/>
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" x:Name="StartupSwitch" AutomationProperties.Name="开机自启"
+                                      OnContent="已开启" OffContent="已关闭" VerticalAlignment="Center"/>
+                    </Grid>
+                    <TextBlock x:Name="StartupHint" Style="{StaticResource Hint}"/>
+                </StackPanel>
                 <StackPanel x:Name="VoicePage" Spacing="10">
                     <StackPanel Style="{StaticResource Card}">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">

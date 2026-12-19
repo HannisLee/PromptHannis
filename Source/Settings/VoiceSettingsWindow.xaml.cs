@@ -11,11 +11,14 @@ namespace PromptHannis;
 
 public sealed partial class VoiceSettingsWindow : Window
 {
+    private readonly LoginStartup _startup = new();
+
     internal VoiceSettingsWindow(VoiceOptions settings, double scale, PromptSync cloud, MainWindow owner)
     {
         _owner = owner;
         _cloud = cloud;
         InitializeComponent();
+        ProductVersion.Text = $"PromptHannis  v{typeof(App).Assembly.GetName().Version?.ToString(3)}";
         _cloud.Changed += OnHistoryChanged;
         Closed += (_, _) =>
         {
@@ -46,6 +49,8 @@ public sealed partial class VoiceSettingsWindow : Window
             StoragePage.Visibility = Tabs.SelectedItem == Tabs.Items[2] ? Visibility.Visible : Visibility.Collapsed;
             if (StoragePage.Visibility == Visibility.Visible) RefreshStorage();
             Feedback.Text = "";
+            GeneralPage.Visibility = Tabs.SelectedItem == Tabs.Items[4] ? Visibility.Visible : Visibility.Collapsed;
+            if (GeneralPage.Visibility == Visibility.Visible) ReadStartup();
             bool history = Tabs.SelectedItem == Tabs.Items[3];
             Scroller.Visibility = history ? Visibility.Collapsed : Visibility.Visible;
             HistoryPage.Visibility = history ? Visibility.Visible : Visibility.Collapsed;
@@ -54,6 +59,34 @@ public sealed partial class VoiceSettingsWindow : Window
         };
         Populate(settings);
         InputPicker.SelectionChanged += (_, _) => UpdatePreview();
+    }
+
+    private void ReadStartup()
+    {
+        StartupSwitch.Toggled -= StartupChanged;
+        try
+        {
+            var state = _startup.Read();
+            StartupSwitch.IsOn = state == LoginStartup.Registration.Current;
+            StartupSwitch.IsEnabled = true;
+            StartupHint.Text = state == LoginStartup.Registration.Other
+                ? "另一版本已设置自启。开启后将改为启动当前版本。"
+                : "更改立即生效，仅适用于当前 Windows 用户。移动或更换程序后，请重新开启。";
+        }
+        catch
+        {
+            StartupSwitch.IsEnabled = false;
+            StartupHint.Text = "无法读取 Windows 启动项，请检查系统权限。";
+        }
+        finally { StartupSwitch.Toggled += StartupChanged; }
+    }
+
+    private void StartupChanged(object sender, RoutedEventArgs e)
+    {
+        try { _startup.Set(StartupSwitch.IsOn); Feedback.Text = ""; }
+        catch (PathTooLongException) { Feedback.Text = "程序路径过长，请移到较短的路径后重试。"; }
+        catch { Feedback.Text = "无法修改 Windows 启动项，请检查系统权限。"; }
+        ReadStartup();
     }
 
     private void RefreshStorage()

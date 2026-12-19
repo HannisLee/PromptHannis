@@ -14,6 +14,8 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         _window = new MainWindow();
-        _window.Activate();
+        if (!System.Array.Exists(System.Environment.GetCommandLineArgs(), a => a == LoginStartup.Argument)
+            || _window.AppWindow.IsShownInSwitchers)
+            _window.Activate();
     }
 }

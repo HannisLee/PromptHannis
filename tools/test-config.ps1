@@ -38,8 +38,10 @@ Reject(data[..40],pass);
 data[^1]^=1;
 Reject(data,pass);
 var blank = new PortableConfig(new VoiceOptions("","",false),100,true);
+if(blank.Voice.AutoCopy != 1 || (blank.Voice with { AutoCopy=0 }).AutoCopy != 0) throw new Exception("AutoCopy default failed");
 if(PortableConfig.Decrypt(blank.Encrypt(pass),pass)!=blank) throw new Exception("Blank profile failed");
 Console.WriteLine("PASS encrypted round trip, fresh profile, random salt, wrong password, truncation, tampering");
+namespace PromptHannis { internal sealed record Microphone(string Id, string Name); }
 "@ | Set-Content (Join-Path $test 'Program.cs')
 dotnet run --project (Join-Path $test 'Test.csproj') -p:NuGetAudit=false
 if ($LASTEXITCODE -ne 0) { throw 'Portable configuration test failed.' }

@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using NAudio.Wave;
@@ -15,14 +16,25 @@ public sealed partial class MainWindow
     private static string Recordings => Path.Combine(SaveDir, "Recordings");
     private VoiceSettingsWindow? _settings;
     private WaveInEvent? _mic;
-    private WaveFileWriter? _writer;
-    private Dictation? _dictation;
     private string _path = "";
-    private bool _closing, _writeError;
+    private bool _closing;
+    private bool _stopping;
     private string _prefix = "";
     private VoiceEntry? _entry;
     private CancellationTokenSource? _retry;
     private static string EntryPath => Path.Combine(SaveDir, "last-recording.json");
+
+    private void ClearDraft()
+    {
+        SavePromptEdit();
+        _linked = null;
+        _prepared = null;
+        _entry = null;
+        _canAppend = false;
+        _clips.Clear();
+        ResetUndo();
+        Editor.Text = string.Empty;
+    }
 
     private void RestoreRecording()
     {
@@ -34,7 +46,7 @@ public sealed partial class MainWindow
             if (last == null) return;
             _path = last.FullName;
             _clips.Add(Path.GetFileNameWithoutExtension(_path));
-            CleanButton.IsEnabled = RetryVoice.IsEnabled = true;
+            CleanButton.IsEnabled = true;
             if (File.Exists(EntryPath))
             {
                 var saved = JsonSerializer.Deserialize<VoiceEntry>(File.ReadAllText(EntryPath));
@@ -51,39 +63,10 @@ public sealed partial class MainWindow
                         _clips.Clear();
                         _clips.AddRange(clips);
                     }
-                    RestoreComparison(saved);
                 }
             }
         }
-        catch { Status("无法恢复上次录音信息。"); }
-    }
-
-    private void RestoreComparison(VoiceEntry saved)
-    {
-        var full = TranscriptHistory.Read(_clips[^1], "完整转写");
-        if (!string.IsNullOrWhiteSpace(full))
-            _prepared = System.Threading.Tasks.Task.FromResult(full);
-
-        // Older builds kept only a fingerprint. Reconstruct the original only if
-        // the current range matches the archived full recognition exactly.
-        if (saved.OriginalText == null && saved.Matches(Editor.Text)
-            && Editor.Text.Substring(saved.Start, saved.Length) == full)
-        {
-            var parts = _clips.Select(stem => TranscriptHistory.Read(stem, "实时转写")).ToArray();
-            if (parts.All(part => !string.IsNullOrWhiteSpace(part)))
-            {
-                var original = string.Join("\r", parts);
-                if (original != full) _entry = saved with { OriginalText = original };
-            }
-        }
-        UpdateRetryButton();
-    }
-
-    private void UpdateRetryButton()
-    {
-        bool restore = _entry?.OriginalText != null && _entry.Matches(Editor.Text);
-        RetryVoice.Content = restore ? "恢复原文" : "重新转写";
-        ToolTipService.SetToolTip(RetryVoice, restore ? "恢复切换前的文字" : "查看整段录音的转写结果");
+        catch { Status("上次录音信息恢复失败"); }
     }
 
     private void ShowPreview(string text)
@@ -94,8 +77,7 @@ public sealed partial class MainWindow
 
     private string _original = "";
 
-    private void WriteTranscript(string prefix, string text, string suffix = "",
-                                 string? originalText = null, bool addedBreak = false)
+    private void WriteTranscript(string prefix, string text, string suffix = "")
     {
         _linked = null;
         text = text.ReplaceLineEndings("\r");
@@ -103,71 +85,9 @@ public sealed partial class MainWindow
         if (suffix.Length == 0) FollowText();
         else Editor.SelectionStart = prefix.Length + text.Length;
         ResetUndo();
-        RememberEntry(VoiceEntry.At(Path.GetFileName(_path), prefix.Length, text) with
-        {
-            OriginalText = originalText, AddedBreak = addedBreak
-        });
+        RememberEntry(VoiceEntry.At(Path.GetFileName(_path), prefix.Length, text));
         TrackTranscript();
         Save();
-    }
-
-    private async void RetryVoice_Click(object sender, RoutedEventArgs e)
-    {
-        if (_mic != null || _retry != null) return;
-        using var retry = new CancellationTokenSource();
-        _retry = retry;
-        Busy(true);
-        try
-        {
-            VoiceStatus.Visibility = Visibility.Collapsed;
-            if (_entry?.Restore(Editor.Text) is { } original)
-            {
-                if (_prepared == null)
-                    _prepared = System.Threading.Tasks.Task.FromResult(Editor.Text.Substring(_entry.Start, _entry.Length));
-                WriteTranscript(original.Prefix, original.Text, original.Suffix);
-                if (original.Text.Length == 0) _canAppend = false;
-                return;
-            }
-
-            string text = _prepared == null ? "" : await _prepared;
-            if (text.Length == 0 && !retry.IsCancellationRequested)
-            {
-                var options = VoiceOptions.Load();
-                if (string.IsNullOrWhiteSpace(options.Key))
-                {
-                    Status("请先在语音设置中填写 API Key。");
-                    return;
-                }
-                await _archiving;
-                text = await FullText(options, _clips.ToArray(), retry.Token);
-                if (!retry.IsCancellationRequested) SaveHistory(_clips[^1], "完整转写", text);
-            }
-            if (retry.IsCancellationRequested) return;
-            if (text.Length == 0) { Status("未识别到语音，原文已保留。"); return; }
-            string document = Editor.Text;
-            if (_entry != null && _entry.Matches(document))
-            {
-                WriteTranscript(document[.._entry.Start], text, document[(_entry.Start + _entry.Length)..],
-                                document.Substring(_entry.Start, _entry.Length));
-            }
-            else
-            {
-                string prefix = VoiceEntry.Prefix(document);
-                WriteTranscript(prefix, text, originalText: "", addedBreak: prefix.Length != document.Length);
-            }
-            if (_archiving.IsCompleted && Path.GetExtension(_path) == ".wav" && !Editor.Text.Contains(_path))
-                _archiving = Archive(_path, _recordOptions?.Bitrate ?? VoiceOptions.Load().Bitrate, null);
-            _prepared = System.Threading.Tasks.Task.FromResult(text);
-        }
-        catch when (retry.IsCancellationRequested) { }
-        catch (FileNotFoundException) { Status("找不到上次录音文件。"); }
-        catch { Status("重新转写失败，原文已保留。"); }
-        finally
-        {
-            _retry = null;
-            if (!retry.IsCancellationRequested)
-                Busy(false);
-        }
     }
 
     internal static void OpenRecordings()
@@ -184,17 +104,12 @@ public sealed partial class MainWindow
             TranscriptHistory.Save(stem, kind, text);
             _cloud.Record(CloudPrompt.FromTranscript(stem, kind, text));
         }
-        catch { if (!_lifetime.IsCancellationRequested) Status("转写历史保存失败，请检查目录权限。"); }
+        catch { if (!_lifetime.IsCancellationRequested) Status("转写历史保存失败，请检查目录权限"); }
     }
 
-    private void Status(string message)
-    {
-        VoiceStatus.Visibility = Visibility.Visible;
-        VoiceStatus.Text = message;
-        ToolTipService.SetToolTip(VoiceStatus, message);
-    }
+    private void Settings_Click(object sender, RoutedEventArgs e) => ShowSettings();
 
-    private void Settings_Click(object sender, RoutedEventArgs e)
+    private void ShowSettings()
     {
         if (_settings == null)
         {
@@ -203,7 +118,7 @@ public sealed partial class MainWindow
             catch
             {
                 options = new("", "", false);
-                Status("无法读取配置，请重新保存语音设置。");
+                Status("配置读取失败，请重新保存");
             }
             _settings = new VoiceSettingsWindow(options, AppTitleBar.XamlRoot.RasterizationScale, _cloud, this);
             SetTopmost(false);
@@ -216,113 +131,176 @@ public sealed partial class MainWindow
         _settings.Activate();
     }
 
-    private void Mic_Click(object sender, RoutedEventArgs e)
+    private void NewMic_Click(object sender, RoutedEventArgs e) => ToggleVoice(clearFirst: true);
+
+    private void Mic_Click(object sender, RoutedEventArgs e) => ToggleVoice(clearFirst: false);
+
+    private void ToggleVoice(bool clearFirst)
     {
         if (_mic != null) { StopVoice(); return; }
         VoiceOptions options;
         try { options = VoiceOptions.Load(); }
-        catch { Status("请重新保存语音设置。"); return; }
+        catch { Status("请重新保存语音设置"); return; }
         try
         {
-            Directory.CreateDirectory(Recordings);
-            string path = Path.Combine(Recordings, $"{DateTime.Now:yyyyMMdd-HHmmss-fff}.wav");
-            _mic = new WaveInEvent { WaveFormat = new WaveFormat(16000, 16, 1), BufferMilliseconds = 50 };
-            _writer = new WaveFileWriter(path, _mic.WaveFormat);
-            _writeError = false;
-            _dictation = options.Enabled ? new Dictation(options, ShowPreview, Status) : null;
-
+            if (Microphones.Resolve(options.InputDevice) is not int number)
+            {
+                Status("麦克风未连接，请在设置中切换");
+                return;
+            }
+            var mic = _mic = new WaveInEvent { DeviceNumber = number, WaveFormat = new WaveFormat(16000, 16, 1), BufferMilliseconds = 50 };
+            var pending = new RecordingStart(mic.WaveFormat.AverageBytesPerSecond);
+            WaveFileWriter? writer = null;
+            Dictation? dictation = null;
+            bool writeError = false;
             var queue = DispatcherQueue;
-            _mic.DataAvailable += (_, args) =>
+            mic.DataAvailable += (_, args) =>
             {
                 var frame = args.Buffer[..args.BytesRecorded];
                 queue.TryEnqueue(() =>
                 {
-                    if (_writeError || _writer == null) return;
+                    if (writeError || _mic != mic) return;
                     try
                     {
-                        _writer.Write(frame, 0, frame.Length);
-                        _dictation?.Feed(frame);
+                        if (writer == null)
+                        {
+                            if (!pending.Push(frame)) return;
+                            Directory.CreateDirectory(Recordings);
+                            string path = Path.Combine(Recordings, $"{DateTime.Now:yyyyMMdd-HHmmss-fff}.wav");
+                            SavePromptEdit();
+                            writer = new WaveFileWriter(path, mic.WaveFormat);
+                            _linked = null;
+                            BeginBatch(options, path);
+                            if (options.Enabled) dictation = new Dictation(options, ShowPreview, Status);
+                            foreach (var buffered in pending.Drain()) WriteFrame(buffered);
+                        }
+                        else WriteFrame(frame);
+
+                        void WriteFrame(byte[] data)
+                        {
+                            writer.Write(data, 0, data.Length);
+                            dictation?.Feed(data);
+                        }
                     }
-                    catch { _writeError = true; StopVoice(); }
+                    catch { writeError = true; StopVoice(); }
                 });
             };
-            _mic.RecordingStopped += (_, args) => queue.TryEnqueue(() => FinishVoice(args.Exception));
-            _mic.StartRecording();
-            SavePromptEdit();
-            _linked = null;
-            BeginBatch(options, path);
-            VoiceStatus.Visibility = Visibility.Collapsed;
+            mic.RecordingStopped += (_, args) => queue.TryEnqueue(() =>
+            {
+                if (_mic == mic) FinishVoice(writer, dictation, writeError || args.Exception != null);
+            });
+            mic.StartRecording();
+            if (clearFirst) ClearDraft();
+            _stopping = false;
+            StatusFade.Stop();
             Editor.IsReadOnly = options.Enabled;
             ClearEditor.IsEnabled = !options.Enabled;
-            CleanButton.IsEnabled = RetryVoice.IsEnabled = false;
+            CleanButton.IsEnabled = false;
             Settings.IsEnabled = false;
-            MicIcon.Glyph = "\uE71A";
-            MicIcon.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.IndianRed);
-            ToolTipService.SetToolTip(Mic, "停止并保存");
-
+            var stopBrush = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.IndianRed);
+            if (clearFirst)
+            {
+                Mic.IsEnabled = false;
+                NewMicIcon.Glyph = "\uE71A";
+                NewMicIcon.Foreground = stopBrush;
+                NewMicText.Text = "停止";
+                ToolTipService.SetToolTip(NewMic, "停止并保存");
+            }
+            else
+            {
+                NewMic.IsEnabled = false;
+                MicIcon.Glyph = "\uE71A";
+                MicIcon.Foreground = stopBrush;
+                MicText.Text = "停止";
+                ToolTipService.SetToolTip(Mic, "停止并保存");
+            }
         }
         catch
         {
             _mic?.Dispose();
             _mic = null;
-            _writer?.Dispose();
-            _writer = null;
-            Status("录音启动失败，请检查麦克风权限和保存目录。");
+            Status("录音失败，请检查麦克风权限和目录");
         }
+    }
+
+    private void ResetMicButtons()
+    {
+        NewMicIcon.Glyph = "\uE720";
+        NewMicIcon.ClearValue(FontIcon.ForegroundProperty);
+        NewMicText.Text = "新录";
+        ToolTipService.SetToolTip(NewMic, "清空正文并开始新录音");
+
+        MicIcon.Glyph = "\uE720";
+        MicIcon.ClearValue(FontIcon.ForegroundProperty);
+        MicText.Text = "增量";
+        ToolTipService.SetToolTip(Mic, "在当前正文后增量录音");
     }
 
     private void StopVoice()
     {
-        if (!Mic.IsEnabled) return;
-        Mic.IsEnabled = false;
+        if (_mic == null || _stopping) return;
+        _stopping = true;
+        Mic.IsEnabled = NewMic.IsEnabled = false;
 
-        _mic?.StopRecording();
+        _mic.StopRecording();
     }
 
-    private async void FinishVoice(Exception? error)
+    private async void FinishVoice(WaveFileWriter? writer, Dictation? dictation, bool interrupted)
     {
-        Mic.IsEnabled = false;
+        Mic.IsEnabled = NewMic.IsEnabled = false;
+        (VoiceOptions Options, Task<string> Prepared, VoiceEntry Expected, string Stem, bool Interrupted, bool RealtimeOk)? pendingApply = null;
         try
         {
             _mic?.Dispose();
-            _writer?.Dispose();
-            _writer = null;
-            var options = _recordOptions!;
-            string entry = "录音 · " + _path;
-            if (_dictation != null)
+            if (writer == null)
             {
-                _prepared = Prepare(options, _clips.ToArray());
-                var (text, incomplete) = await _dictation.Finish();
+                Status(interrupted ? "录音失败，请检查麦克风和目录" : "录音太短，请多说一会儿");
+                return;
+            }
+            writer.Dispose();
+            var options = _recordOptions!;
+            if (!interrupted) Status("录音已保存");
+            string entry = "录音 · " + _path;
+            if (dictation != null)
+            {
+                var clips = _clips.ToArray();
+                string stem = clips[^1];
+                var prepared = Prepare(options, clips);
+                _prepared = prepared;
+                var (text, incomplete) = await dictation.Finish();
                 entry = _prefix[_batchStart..] + (text.Length > 0 ? text : entry);
                 WriteTranscript(_prefix[.._batchStart], entry);
-                SaveHistory(_clips[^1], "实时转写", text);
+                var expected = _entry;
+                SaveHistory(stem, "实时转写", text);
                 TrackTranscript();
-                _canAppend = text.Length > 0 && !incomplete && !_writeError && error == null;
+                _canAppend = text.Length > 0 && !incomplete && !interrupted;
+                _autoCopySeq = GetClipboardSequenceNumber();
                 if (_canAppend)
                 {
-                    _archiving = Archive(_path, options.Bitrate, _prepared);
-                    _ = AutoCopy(options, text, _clips[^1]);
+                    _archiving = Archive(_path, options.Bitrate, prepared);
+                    _ = AutoCopy(options, text, stem, _autoCopySeq);
                 }
-                else Status("未完整识别，可点击重新转写。");
+                else Status("实时识别不完整，等待完整转写");
+                if (expected != null)
+                    pendingApply = (options, prepared, expected, stem, interrupted, _canAppend);
             }
             else WriteTranscript(VoiceEntry.Prefix(Editor.Text), entry);
-            if (_writeError || error != null) Status("录音中断，请检查录音文件。");
+            if (interrupted) Status("录音中断，请检查文件");
         }
-        catch { Status("保存或转写失败，请检查录音文件。"); }
+        catch { Status("保存或转写失败，请检查录音"); }
         finally
         {
-            _writer = null;
             _mic = null;
-            _dictation = null;
+            _stopping = false;
             _original = _prefix = "";
             Editor.IsReadOnly = false;
             ClearEditor.IsEnabled = true;
-            CleanButton.IsEnabled = RetryVoice.IsEnabled = File.Exists(_path);
-            MicIcon.Glyph = "\uE720";
-            MicIcon.ClearValue(FontIcon.ForegroundProperty);
-            ToolTipService.SetToolTip(Mic, "开始录音");
-            Settings.IsEnabled = Mic.IsEnabled = true;
+            CleanButton.IsEnabled = File.Exists(_path);
+            ResetMicButtons();
+            Settings.IsEnabled = Mic.IsEnabled = NewMic.IsEnabled = true;
             if (_closing) Close();
         }
+        if (!_closing && pendingApply is { } apply)
+            _ = ApplyPrepared(apply.Options, apply.Prepared, apply.Expected, apply.Stem, apply.Interrupted, apply.RealtimeOk);
     }
 }

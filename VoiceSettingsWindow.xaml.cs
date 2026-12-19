@@ -16,14 +16,22 @@ public sealed partial class VoiceSettingsWindow : Window
         _cloud = cloud;
         InitializeComponent();
         _cloud.Changed += OnHistoryChanged;
-        Closed += (_, _) => _cloud.Changed -= OnHistoryChanged;
+        Closed += (_, _) =>
+        {
+            _active = false;
+            StopPreview();
+            _cloud.Changed -= OnHistoryChanged;
+        };
         Activated += (_, args) =>
         {
-            if (args.WindowActivationState != WindowActivationState.Deactivated) _cloud.Refresh();
+            _active = args.WindowActivationState != WindowActivationState.Deactivated;
+            UpdatePreview();
+            if (_active) _cloud.Refresh();
         };
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(Caption);
         AppWindow.TitleBar.PreferredHeightOption = Microsoft.UI.Windowing.TitleBarHeightOption.Tall;
+        AppWindow.IsShownInSwitchers = owner.AppWindow.IsShownInSwitchers;
         AppWindow.SetIcon(System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
         var area = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(AppWindow.Id,
             Microsoft.UI.Windowing.DisplayAreaFallback.Primary).WorkArea;
@@ -32,6 +40,7 @@ public sealed partial class VoiceSettingsWindow : Window
         Tabs.SelectionChanged += (_, _) =>
         {
             VoicePage.Visibility = Tabs.SelectedItem == Tabs.Items[0] ? Visibility.Visible : Visibility.Collapsed;
+            UpdatePreview();
             ChatPage.Visibility = Tabs.SelectedItem == Tabs.Items[1] ? Visibility.Visible : Visibility.Collapsed;
             StoragePage.Visibility = Tabs.SelectedItem == Tabs.Items[2] ? Visibility.Visible : Visibility.Collapsed;
             Feedback.Text = "";
@@ -42,10 +51,12 @@ public sealed partial class VoiceSettingsWindow : Window
             Scroller.ChangeView(null, 0, null, true);
         };
         Populate(settings);
+        InputPicker.SelectionChanged += (_, _) => UpdatePreview();
     }
 
     private void Populate(VoiceOptions settings)
     {
+        LoadInputs(settings.InputDevice);
         ChatUrl.Text = settings.ChatBase;
         ChatSecret.Password = settings.ChatKey;
         ModelBox.Text = settings.Model;
@@ -56,6 +67,31 @@ public sealed partial class VoiceSettingsWindow : Window
         OriginBox.Text = settings.Origin;
         Secret.Password = settings.Key;
         EnabledSwitch.IsOn = settings.Enabled;
+    }
+
+    private Microphone? SelectedInput => (InputPicker.SelectedItem as ComboBoxItem)?.Tag as Microphone;
+
+    private void RefreshInputs_Click(object sender, RoutedEventArgs e) => LoadInputs(SelectedInput);
+
+    private void LoadInputs(Microphone? selected)
+    {
+        InputPicker.Items.Clear();
+        InputPicker.Items.Add(new ComboBoxItem { Content = "跟随系统默认麦克风" });
+        int index = 0;
+        var inputs = Microphones.List().ToList();
+        foreach (var (number, device) in inputs)
+        {
+            string label = inputs.Count(x => x.Device.Name == device.Name) > 1
+                ? $"{device.Name}（设备 {number + 1}）" : device.Name;
+            if (device.Id == selected?.Id) index = InputPicker.Items.Count;
+            InputPicker.Items.Add(new ComboBoxItem { Content = label, Tag = device });
+        }
+        if (selected != null && index == 0)
+        {
+            index = InputPicker.Items.Count;
+            InputPicker.Items.Add(new ComboBoxItem { Content = $"未连接 · {selected.Name}", Tag = selected });
+        }
+        InputPicker.SelectedIndex = index;
     }
 
     private readonly PromptSync _cloud;
@@ -73,7 +109,7 @@ public sealed partial class VoiceSettingsWindow : Window
     {
         string query = SearchHistory.Text.Trim();
         var results = _cloud.Items.Where(item => item.Matches(query)).ToList();
-        HistoryCount.Text = $"共 {results.Count} 条  ·  {_cloud.Status}  ·  待同步 {_cloud.PendingCount} 条";
+        HistoryCount.Text = $"项目历史  {results.Count} 条  ·  {_cloud.Status}  ·  待同步 {_cloud.PendingCount} 条";
         if (HistoryList.ItemsSource is List<CloudPrompt> current && current.SequenceEqual(results)) return;
         var selected = HistoryList.SelectedItem as CloudPrompt;
         HistoryList.ItemsSource = results;
@@ -84,8 +120,7 @@ public sealed partial class VoiceSettingsWindow : Window
     private void History_Selected(object sender, SelectionChangedEventArgs e)
     {
         var item = HistoryList.SelectedItem as CloudPrompt;
-        CopyHistory.IsEnabled = EditHistory.IsEnabled = StarHistory.IsEnabled = RemoveHistory.IsEnabled = item != null;
-        StarHistory.Content = item?.Favorite == true ? "取消收藏" : "收藏";
+        CopyHistory.IsEnabled = EditHistory.IsEnabled = RemoveHistory.IsEnabled = item != null;
         HistoryTitle.Text = item?.Title ?? "";
         HistoryBody.Text = item?.Content ?? "";
         HistoryBody.SelectionStart = 0;
@@ -97,13 +132,6 @@ public sealed partial class VoiceSettingsWindow : Window
         if (HistoryList.SelectedItem is not CloudPrompt item) return;
         try { MainWindow.CopyText(item.Content); Feedback.Text = "已复制到剪贴板。"; }
         catch { Feedback.Text = "复制失败，请重试。"; }
-    }
-
-    private void StarHistory_Click(object sender, RoutedEventArgs e)
-    {
-        if (HistoryList.SelectedItem is not CloudPrompt item) return;
-        try { _cloud.Favorite(item); }
-        catch { Feedback.Text = "收藏状态保存失败。"; }
     }
 
     private async void EditHistory_Click(object sender, RoutedEventArgs e)
@@ -174,6 +202,7 @@ public sealed partial class VoiceSettingsWindow : Window
         }
         var options = new VoiceOptions(origin, Secret.Password.Trim(), EnabledSwitch.IsOn)
         {
+            InputDevice = SelectedInput,
             ChatBase = ChatUrl.Text.Trim(), ChatKey = ChatSecret.Password.Trim(), Model = ModelBox.Text.Trim(),
             Clean = CleanBox.Text.Trim(), AutoCopy = ClipboardMode.SelectedIndex, Brief = BriefBox.Text.Trim(),
             Bitrate = Rate.SelectedIndex switch { 0 => 24, 2 => 48, 3 => 0, _ => 32 }

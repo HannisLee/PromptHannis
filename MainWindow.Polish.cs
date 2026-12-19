@@ -15,7 +15,7 @@ public sealed partial class MainWindow
 
     private void Busy(bool busy)
     {
-        Settings.IsEnabled = Mic.IsEnabled = RetryVoice.IsEnabled = !busy;
+        Settings.IsEnabled = Mic.IsEnabled = NewMic.IsEnabled = !busy;
         CleanButton.IsEnabled = !busy;
     }
 
@@ -23,9 +23,8 @@ public sealed partial class MainWindow
     {
         if (entry != null) entry = entry with { Clips = _clips.ToArray(), FileName = Path.GetFileName(_path) };
         _entry = entry;
-        UpdateRetryButton();
         try { File.WriteAllText(EntryPath, JsonSerializer.Serialize(entry)); }
-        catch { Status("无法保存录音位置。"); }
+        catch { Status("录音位置保存失败"); }
     }
 
     private async void Polish_Click(object sender, RoutedEventArgs e)
@@ -38,7 +37,7 @@ public sealed partial class MainWindow
         {
             if (!matches || _entry == null || before.AsSpan(_entry.Start).StartsWith("录音 · "))
             {
-                Status("请先选中要润色的文字。");
+                Status("请先选中文字");
                 return;
             }
             start = _entry.Start;
@@ -50,14 +49,14 @@ public sealed partial class MainWindow
         try
         {
             var options = VoiceOptions.Load();
-            if (options.EffectiveChatKey.Length == 0) { Status("请在文字润色设置中填写 API Key。"); return; }
+            if (options.EffectiveChatKey.Length == 0) { Status("请填写润色 API Key"); return; }
             string response = await options.Polish(options.Clean, before.Substring(start, length), request.Token);
             if (request.IsCancellationRequested) return;
-            if (Editor.Text != before) { Status("正文已修改，已取消替换。"); return; }
-            if (response.Length == 0) { Status("未收到润色结果，原文已保留。"); return; }
+            if (Editor.Text != before) { Status("正文已变更，取消替换"); return; }
+            if (response.Length == 0) { Status("润色无结果，已保留原文"); return; }
             string replacement = response.ReplaceLineEndings("\r");
             string after = before[..start] + replacement + before[(start + length)..];
-            if (before == after) { Status("文字没有变化。"); return; }
+            if (before == after) { Status("文字无变化"); return; }
             _undo = (before, after, _entry);
             UndoPolish.Visibility = Visibility.Visible;
             Editor.Text = after;
@@ -77,7 +76,7 @@ public sealed partial class MainWindow
             FollowText();
         }
         catch when (request.IsCancellationRequested) { }
-        catch { Status("润色失败，请检查接口、密钥和模型。"); }
+        catch { Status("润色失败，请检查接口设置"); }
         finally
         {
             _retry = null;
@@ -95,7 +94,7 @@ public sealed partial class MainWindow
             Save();
             FollowText();
         }
-        else Status("正文已修改，无法直接撤销润色。");
+        else Status("正文已变更，无法撤销润色");
         ResetUndo();
     }
 

@@ -12,6 +12,8 @@ namespace PromptHannis;
 
 internal sealed partial record VoiceOptions(string Origin, string Key, bool Enabled)
 {
+    public Microphone? InputDevice { get; init; }
+
     private static readonly string FileName = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PromptHannis", "voice.dat");
 

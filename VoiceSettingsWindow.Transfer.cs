@@ -52,7 +52,7 @@ public sealed partial class VoiceSettingsWindow
     private async void Export_Click(object sender, RoutedEventArgs e)
     {
         if (Read(false) is not { } options) return;
-        var config = _owner.CaptureConfig(options);
+        var config = _owner.CaptureConfig(options with { InputDevice = null });
         TransferBusy(true);
         try
         {
@@ -88,9 +88,11 @@ public sealed partial class VoiceSettingsWindow
             if (await PasswordAsync(false) is not { } password) return;
             var bytes = await File.ReadAllBytesAsync(source.Path);
             var config = await Task.Run(() => PortableConfig.Decrypt(bytes, password));
-            string existingOrigin;
-            try { existingOrigin = VoiceOptions.Load().Origin; }
-            catch { existingOrigin = ""; }
+            VoiceOptions? existing = null;
+            try { existing = VoiceOptions.Load(); }
+            catch { }
+            config = config with { Voice = config.Voice with { InputDevice = existing?.InputDevice } };
+            string existingOrigin = existing?.Origin ?? "";
             if (config.Voice.Origin != existingOrigin && config.Voice.Origin.Length > 0)
             {
                 var confirm = new ContentDialog

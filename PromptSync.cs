@@ -35,8 +35,8 @@ internal sealed class PromptSync
     public string Status { get; private set; } = "准备同步";
     internal bool Running => _running;
     public int PendingCount => _state.Pending.Count + _state.Deleted.Count;
-    public IEnumerable<CloudPrompt> Items => _state.Items.Values.OrderByDescending(p => p.Favorite)
-        .ThenByDescending(p => p.UpdatedAt);
+    public IEnumerable<CloudPrompt> Items => _state.Items.Values.Where(p => p.IsProjectPrompt)
+        .OrderByDescending(p => p.UpdatedAt);
     public CloudPrompt? Find(string id) => _state.Items.GetValueOrDefault(id);
 
     public PromptSync(string folder, CancellationToken token, Func<VoiceOptions>? options = null, HttpClient? http = null)
@@ -49,12 +49,15 @@ internal sealed class PromptSync
         {
             if (File.Exists(_file))
                 _state = JsonSerializer.Deserialize<State>(File.ReadAllText(_file), Json) ?? throw new InvalidDataException();
+            // Drop unrelated cached rows without issuing cloud deletes or losing queued edits.
+            var unrelated = _state.Items.Values.Where(p => !p.IsProjectPrompt && !_state.Pending.Contains(p.Id)).ToArray();
+            foreach (var item in unrelated) _state.Items.Remove(item.Id);
             if (!_state.Migrated)
             {
                 foreach (var item in CloudPrompt.Legacy())
                     if (_state.Items.TryAdd(item.Id, item)) _state.Pending.Add(item.Id);
-                Persist();
             }
+            if (!_state.Migrated || unrelated.Length > 0) Persist();
             _loaded = true;
         }
         catch { Status = "历史缓存读取失败，已暂停同步"; }
@@ -84,8 +87,6 @@ internal sealed class PromptSync
         Enqueue(new(item.Id, "edit", item with { Content = text, UpdatedAt = DateTimeOffset.UtcNow }));
     }
 
-    public void Favorite(CloudPrompt item) => Enqueue(new(item.Id, "favorite",
-        item with { Favorite = !item.Favorite, UpdatedAt = DateTimeOffset.UtcNow }));
     public void Delete(CloudPrompt item) => Enqueue(new(item.Id, "delete", null));
 
     private void Enqueue(Change change)
@@ -126,13 +127,14 @@ internal sealed class PromptSync
                 bool batch = !_state.Migrated || items.Length + deleted.Length > 0;
                 var snapshot = await Task.Run(() => Exchange(direct, batch, items, deleted), _token);
                 if (_token.IsCancellationRequested) return;
-                var remote = snapshot.Prompts.ToDictionary(p => p.Id);
+                var remote = snapshot.Prompts.Where(p => p.IsProjectPrompt).ToDictionary(p => p.Id);
+                var received = snapshot.Prompts.Select(p => p.Id).ToHashSet();
                 foreach (var item in items)
                 {
-                    if (Find(item.Id) == item && remote.ContainsKey(item.Id)) _state.Pending.Remove(item.Id);
+                    if (Find(item.Id) == item && received.Contains(item.Id)) _state.Pending.Remove(item.Id);
                 }
                 foreach (string id in deleted)
-                    if (!remote.ContainsKey(id)) _state.Deleted.Remove(id);
+                    if (!received.Contains(id)) _state.Deleted.Remove(id);
                 foreach (string id in _state.Pending) remote[id] = _state.Items[id];
                 foreach (string id in _state.Deleted) remote.Remove(id);
                 _state = _state with { Items = remote, ServerTime = snapshot.ServerTime, Migrated = true };
@@ -184,7 +186,6 @@ internal sealed class PromptSync
             {
                 "create" => await Send(HttpMethod.Post, "", p),
                 "delete" => await Send(HttpMethod.Delete, path),
-                "favorite" => await Send(HttpMethod.Put, path + "/favorite", new { favorite = p!.Favorite }),
                 _ => await Send(HttpMethod.Put, path, new { p!.Content, p.RawContent, p.PolishedContent })
             };
         }

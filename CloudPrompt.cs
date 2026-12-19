@@ -42,9 +42,14 @@ public sealed record CloudPrompt(string Id, string Content, string RawContent, s
         }
     }
 
-    [JsonIgnore] public string Title => (Favorite ? "★  " : "") + UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") +
-        "   ·   " + (Types.FirstOrDefault(pair => Id.StartsWith("prompt_" + pair.Value + "_", StringComparison.Ordinal)).Key ?? "云端提示词");
-    [JsonIgnore] public string Preview => Content[..Math.Min(90, Content.Length)].ReplaceLineEndings(" ");
+    [JsonIgnore] public string Kind => Types.FirstOrDefault(pair =>
+        Id.StartsWith("prompt_" + pair.Value + "_", StringComparison.Ordinal)).Key ?? "";
+    [JsonIgnore] public bool IsProjectPrompt => Kind.Length != 0 &&
+        DateTime.TryParseExact(Id.AsSpan(Id.LastIndexOf('_') + 1), "yyyyMMddHHmmssfff",
+            CultureInfo.InvariantCulture, DateTimeStyles.None, out _) && Id.Count(c => c == '_') == 2;
+    [JsonIgnore] public string Timestamp => UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+    [JsonIgnore] public string Title => Timestamp + "   ·   " + Kind;
+    [JsonIgnore] public string Preview => Content.Trim().ReplaceLineEndings(" ");
     public bool Matches(string query) => Title.Contains(query, StringComparison.OrdinalIgnoreCase) ||
         Content.Contains(query, StringComparison.OrdinalIgnoreCase) ||
         (RawContent?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false);

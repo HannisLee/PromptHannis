@@ -67,7 +67,6 @@ public sealed partial class MainWindow
         _clips.Add(Path.GetFileNameWithoutExtension(path));
         _path = path;
         _entry = null;
-        UpdateRetryButton();
     }
 
     private static string ResolveClip(string stem)
@@ -109,7 +108,46 @@ public sealed partial class MainWindow
             SaveHistory(clips[^1], "完整转写", text);
             return text;
         }
-        catch { return ""; } // A manual click can retry a failed prefetch.
+        catch { return ""; }
+    }
+
+    private async Task ApplyPrepared(VoiceOptions options, Task<string> prepared, VoiceEntry expected,
+                                     string stem, bool interrupted, bool realtimeOk)
+    {
+        string text = await prepared;
+        if (_lifetime.IsCancellationRequested || _mic != null || _retry != null || _prepared != prepared) return;
+        if (_clips.Count == 0 || _clips[^1] != stem) return;
+        string document = Editor.Text;
+        if (_entry == null || _entry.Start != expected.Start || _entry.Length != expected.Length
+            || _entry.Digest != expected.Digest || !_entry.Matches(document)) return;
+        if (text.Length == 0)
+        {
+            if (!realtimeOk) Status("完整转写失败，已保留当前内容");
+            return;
+        }
+
+        string normalized = text.ReplaceLineEndings("\r");
+        string current = document.Substring(_entry.Start, _entry.Length);
+        if (normalized != current)
+        {
+            int caret = Editor.SelectionStart;
+            int end = _entry.Start + _entry.Length;
+            string prefix = document[.._entry.Start];
+            string suffix = document[end..];
+            WriteTranscript(prefix, normalized, suffix);
+            if (suffix.Length > 0 && caret >= end)
+                Editor.SelectionStart = caret + (normalized.Length - current.Length);
+            Status("已更新完整转写");
+            _ = AutoCopy(options, text, stem, _autoCopySeq);
+        }
+        else if (!realtimeOk)
+        {
+            _ = AutoCopy(options, text, stem, _autoCopySeq);
+        }
+
+        if (!interrupted) _canAppend = true;
+        if (_archiving.IsCompleted && Path.GetExtension(_path) == ".wav" && !Editor.Text.Contains(_path))
+            _archiving = Archive(_path, _recordOptions?.Bitrate ?? options.Bitrate, null);
     }
 
     private async Task Archive(string source, int rate, Task<string>? pending)
@@ -127,23 +165,33 @@ public sealed partial class MainWindow
         }
         catch
         {
-            if (_path == source && !_lifetime.IsCancellationRequested) Status("压缩失败，已保留 WAV。");
+            if (_path == source && !_lifetime.IsCancellationRequested) Status("压缩失败，已保留 WAV");
         }
         finally { _files.Release(); }
     }
 
-    private async Task AutoCopy(VoiceOptions options, string text, string stem)
+    private int _copyVersion;
+    private uint _autoCopySeq;
+
+    private async Task AutoCopy(VoiceOptions options, string text, string stem, uint expectedSeq)
     {
+        // A background replacement can supersede the realtime copy while its polish request is pending.
+        int version = ++_copyVersion;
+        bool Current() => version == _copyVersion && !_lifetime.IsCancellationRequested
+            && _clips.Count > 0 && _clips[^1] == stem;
         if (options.AutoCopy == 0 || string.IsNullOrWhiteSpace(text)) return;
-        uint sequence = GetClipboardSequenceNumber();
+        if (GetClipboardSequenceNumber() != expectedSeq) return;
         try
         {
             if (options.AutoCopy is 2 or 3)
                 text = await options.Polish(options.AutoCopy == 2 ? options.Clean : options.Brief, text, _lifetime.Token);
-            if (!_lifetime.IsCancellationRequested && _clips[^1] == stem && text.Length > 0
-                && GetClipboardSequenceNumber() == sequence) CopyText(text);
+            if (Current() && text.Length > 0 && GetClipboardSequenceNumber() == expectedSeq)
+            {
+                CopyText(text);
+                _autoCopySeq = GetClipboardSequenceNumber();
+            }
         }
-        catch { if (!_lifetime.IsCancellationRequested && _clips[^1] == stem) Status("自动复制失败，请检查润色设置。"); }
+        catch { if (Current()) Status("复制失败，请检查润色设置"); }
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]

@@ -14,7 +14,7 @@ internal sealed partial record VoiceOptions
     public string ChatKey { get; init; } = "";
     public string Model { get; init; } = "";
     public string Clean { get; init; } = "去掉无意义的语气词、口吃和重复起句，如嗯、呃、啊、那个。保留原话、语气和信息，只补必要标点。";
-    public int AutoCopy { get; init; }
+    public int AutoCopy { get; init; } = 1;
     public string Brief { get; init; } = "精简重复表达，按原意整理成简洁清晰的文字，保留关键细节、数字、专名和所有要求，不扩写。";
 
     [System.Text.Json.Serialization.JsonIgnore]

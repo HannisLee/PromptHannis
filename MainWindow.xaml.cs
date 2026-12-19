@@ -6,6 +6,7 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media.Animation;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Graphics;
 using Windows.System;
@@ -39,7 +40,9 @@ public sealed partial class MainWindow : Window
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(DragArea);
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
-        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
+        string icon = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
+        AppWindow.SetIcon(icon);
+        InitializeTray(icon);
 
         double scale = GetDpiForWindow(_hwnd) / 96.0;
         if (AppWindow.Presenter is OverlappedPresenter p)
@@ -109,13 +112,26 @@ public sealed partial class MainWindow : Window
 
     private void ClearButton_Click(object sender, RoutedEventArgs e)
     {
-        SavePromptEdit();
-        _linked = null;
-        Editor.Text = string.Empty;
+        ClearDraft();
         Editor.Focus(FocusState.Programmatic);
     }
 
-    private void CopyAll() => CopyText(Editor.Text);
+    private Storyboard StatusFade => (Storyboard)StatusOverlay.Resources["StatusFade"];
+
+    private void Status(string message)
+    {
+        var fade = StatusFade;
+        fade.Stop();
+        StatusText.Text = message;
+        fade.SpeedRatio = message.Length <= 6 ? 1.8 : 1;
+        fade.Begin();
+    }
+
+    private void CopyAll()
+    {
+        try { CopyText(Editor.Text); Status("已复制"); }
+        catch { Status("复制失败，请重试"); }
+    }
 
     internal static void CopyText(string text)
     {
@@ -126,7 +142,6 @@ public sealed partial class MainWindow : Window
 
     private void Editor_TextChanged(object sender, Microsoft.UI.Xaml.Controls.TextChangedEventArgs e)
     {
-        if (_entry?.OriginalText != null) UpdateRetryButton();
         _saveTimer.Stop();
         _saveTimer.Start();
     }

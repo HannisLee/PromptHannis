@@ -30,7 +30,7 @@ internal sealed class Dictation(VoiceOptions options, Action<string> show, Actio
         string text = committed;
         foreach (var fragment in pending.Values) text = Join(text, fragment);
         show(text);
-        if (failed) status("部分文字未识别，可点击重新转写。");
+        if (failed) status("实时识别不完整，停止后将完整转写");
     }
 
     public void Feed(byte[] frame)
@@ -78,7 +78,7 @@ internal sealed class Dictation(VoiceOptions options, Action<string> show, Actio
             if (!source.IsCancellationRequested) { pending[id] = text; Display(); }
         }
         catch when (source.IsCancellationRequested) { }
-        catch { status("预览暂不可用，继续录音中"); }
+        catch { status("预览不可用，仍在录音"); }
         finally
         {
             if (preview == source) preview = null;

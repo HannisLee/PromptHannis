@@ -43,17 +43,30 @@
             <Grid Margin="28,4,28,20">
                 <StackPanel x:Name="VoicePage" Spacing="10">
                     <StackPanel Style="{StaticResource Card}">
-                        <ToggleSwitch x:Name="EnabledSwitch" Header="实时转写" OnContent="开启" OffContent="关闭"/>
-                        <TextBlock Style="{StaticResource Hint}" Text="开启后实时显示文字，停止后自动在后台转写完整录音。点击“重新转写”才替换正文。关闭后仅在本机保存 WAV，仍可手动重新转写。"/>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <ComboBox x:Name="InputPicker" Header="麦克风" HorizontalAlignment="Stretch"/>
+                            <Button Grid.Column="1" VerticalAlignment="Bottom" Content="刷新列表" Click="RefreshInputs_Click"/>
+                        </Grid>
+                        <Border CornerRadius="6" Padding="10,4" Background="{ThemeResource ControlFillColorDefaultBrush}">
+                            <Grid x:Name="WaveArea" Height="56">
+                                <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}"/>
+                                <Polygon x:Name="WaveShape" Fill="{ThemeResource AccentFillColorDefaultBrush}"/>
+                            </Grid>
+                        </Border>
+                        <TextBlock x:Name="InputStatus" Style="{StaticResource Hint}"/>
                     </StackPanel>
                     <StackPanel Style="{StaticResource Card}">
-                        <ComboBox x:Name="ClipboardMode" Header="录音结束后自动复制到剪贴板" HorizontalAlignment="Stretch">
+                        <ToggleSwitch x:Name="EnabledSwitch" Header="实时转写" OnContent="开启" OffContent="关闭"/>
+                        <TextBlock Style="{StaticResource Hint}" Text="开启后实时显示文字，停止后自动在后台转写完整录音并替换正文。关闭后仅在本机保存 WAV。"/>
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource Card}">
+                        <ComboBox x:Name="ClipboardMode" Header="录音及完整转写后自动复制" HorizontalAlignment="Stretch">
                             <ComboBoxItem Content="关闭"/>
                             <ComboBoxItem Content="复制本次转写原文"/>
                             <ComboBoxItem Content="去语气词后复制"/>
                             <ComboBoxItem Content="精简后复制"/>
                         </ComboBox>
-                        <TextBlock Style="{StaticResource Hint}" Text="仅复制本次新增文字，不改正文。去语气词和精简会调用文字润色接口。"/>
+                        <TextBlock Style="{StaticResource Hint}" Text="录音结束时先复制实时转写文字，后台完整转写完成后自动更新正文与剪贴板（若期间未复制其他内容）。去语气词和精简仅影响剪贴板，会调用润色接口。"/>
                     </StackPanel>
                     <StackPanel Style="{StaticResource Card}">
                         <TextBox x:Name="OriginBox" Header="中转站地址（转写和提示词同步共用）" PlaceholderText="https://hub.example.com"/>
@@ -90,14 +103,14 @@
                             <ComboBoxItem Content="Opus · 48 kbps     更高音质"/>
                             <ComboBoxItem Content="WAV · 256 kbps     保留原音"/>
                         </ComboBox>
-                        <TextBlock Text="成功转写后在后台压缩，校验通过后替换原始 WAV。重新转写会使用完整录音。设置仅用于新录音和手动重新转写的录音。" Style="{StaticResource Hint}"/>
+                        <TextBlock Text="成功转写后在后台压缩，校验通过后替换原始 WAV。设置仅用于新录音。" Style="{StaticResource Hint}"/>
                         <Button Content="打开录音文件夹" Click="Folder_Click"/>
                     </StackPanel>
                 </StackPanel>
             </Grid>
         </ScrollViewer>
         <Grid x:Name="HistoryPage" Grid.Row="2" Visibility="Collapsed" Margin="28,4,28,18"
-              RowDefinitions="Auto,Auto,*,Auto,*" RowSpacing="10">
+              RowDefinitions="Auto,Auto,3*,Auto,2*" RowSpacing="10">
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                 <TextBox x:Name="SearchHistory" PlaceholderText="搜索提示词、日期或转写类型" TextChanged="SearchHistory_Changed"/>
                 <Button Grid.Column="1" Click="RefreshHistory_Click" ToolTipService.ToolTip="刷新">
@@ -108,22 +121,33 @@
             <TextBlock x:Name="HistoryCount" Grid.Row="1" Style="{StaticResource Hint}"/>
             <ListView x:Name="HistoryList" Grid.Row="2" SelectionMode="Single" SelectionChanged="History_Selected"
                       CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                    </Style>
+                </ListView.ItemContainerStyle>
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="local:CloudPrompt">
-                        <StackPanel Margin="4,8" Spacing="4">
-                            <TextBlock Text="{x:Bind Title}" Style="{StaticResource CaptionTextBlockStyle}"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                            <TextBlock Text="{x:Bind Preview}" TextTrimming="CharacterEllipsis" MaxLines="1"/>
-                        </StackPanel>
+                        <Border Padding="6,10" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*" RowSpacing="6" ColumnSpacing="12">
+                                <Border CornerRadius="4" Padding="8,2" Background="{ThemeResource AccentFillColorDefaultBrush}">
+                                    <TextBlock Text="{x:Bind Kind}" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"/>
+                                </Border>
+                                <TextBlock Grid.Column="1" Text="{x:Bind Timestamp}" VerticalAlignment="Center"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13"/>
+                                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{x:Bind Preview}" FontSize="15"
+                                           TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="2"/>
+                            </Grid>
+                        </Border>
                     </DataTemplate>
                 </ListView.ItemTemplate>
             </ListView>
-            <Grid Grid.Row="3" ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="6">
+            <Grid Grid.Row="3" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
                 <TextBlock x:Name="HistoryTitle" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Style="{StaticResource BodyStrongTextBlockStyle}"/>
-                <Button x:Name="StarHistory" Grid.Column="1" Content="收藏" Click="StarHistory_Click" IsEnabled="False"/>
-                <Button x:Name="EditHistory" Grid.Column="2" Content="编辑" Click="EditHistory_Click" IsEnabled="False"/>
-                <Button x:Name="RemoveHistory" Grid.Column="3" Content="删除" Click="RemoveHistory_Click" IsEnabled="False"/>
-                <Button x:Name="CopyHistory" Grid.Column="4" Content="复制全文" Click="CopyHistory_Click" IsEnabled="False"/>
+                <Button x:Name="EditHistory" Grid.Column="1" Content="编辑" Click="EditHistory_Click" IsEnabled="False"/>
+                <Button x:Name="RemoveHistory" Grid.Column="2" Content="删除" Click="RemoveHistory_Click" IsEnabled="False"/>
+                <Button x:Name="CopyHistory" Grid.Column="3" Content="复制全文" Click="CopyHistory_Click" IsEnabled="False"/>
             </Grid>
             <TextBox x:Name="HistoryBody" Grid.Row="4" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
                      Padding="14" ScrollViewer.VerticalScrollBarVisibility="Auto" PlaceholderText="选择记录查看全文"/>

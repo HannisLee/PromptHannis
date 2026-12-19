@@ -8,7 +8,7 @@
         <MicaBackdrop />
     </Window.SystemBackdrop>
 
-    <Grid RowDefinitions="Auto,*,Auto,Auto">
+    <Grid RowDefinitions="Auto,*,Auto">
         <Grid.Resources>
             <Style x:Key="BarButton" TargetType="Button">
                 <Setter Property="Padding" Value="6,4" />
@@ -40,13 +40,37 @@
                  ScrollViewer.VerticalScrollBarVisibility="Auto"
                  TextChanged="Editor_TextChanged" />
 
+        <Border x:Name="StatusOverlay" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                IsHitTestVisible="False" Margin="18,0" Padding="16,8" CornerRadius="12"
+                Background="#E6222226" Opacity="0">
+            <Border.Resources>
+                <Storyboard x:Key="StatusFade" FillBehavior="Stop">
+                    <DoubleAnimationUsingKeyFrames Storyboard.TargetName="StatusOverlay" Storyboard.TargetProperty="Opacity">
+                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/>
+                        <LinearDoubleKeyFrame KeyTime="0:0:0.14" Value="1"/>
+                        <LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="1"/>
+                        <LinearDoubleKeyFrame KeyTime="0:0:3.2" Value="0"/>
+                    </DoubleAnimationUsingKeyFrames>
+                </Storyboard>
+            </Border.Resources>
+            <TextBlock x:Name="StatusText" Foreground="White" FontSize="13" FontWeight="SemiBold"
+                       TextAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+        </Border>
+
         <!-- Bottom toolbar -->
-        <TextBlock x:Name="VoiceStatus" Grid.Row="2" Margin="10,4,10,0" Visibility="Collapsed"
-                   TextTrimming="CharacterEllipsis" Style="{StaticResource CaptionTextBlockStyle}" />
-        <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto" Margin="6,4,6,6">
+        <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Margin="6,4,6,6">
             <StackPanel Orientation="Horizontal" Spacing="2">
-                <Button x:Name="Mic" Style="{StaticResource BarButton}" Click="Mic_Click" ToolTipService.ToolTip="开始录音">
-                    <FontIcon x:Name="MicIcon" Glyph="&#xE720;" FontSize="16"/>
+                <Button x:Name="NewMic" Style="{StaticResource BarButton}" Click="NewMic_Click" ToolTipService.ToolTip="清空正文并开始新录音">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <FontIcon x:Name="NewMicIcon" Glyph="&#xE720;" FontSize="14"/>
+                        <TextBlock x:Name="NewMicText" Text="新录" FontSize="12" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="Mic" Style="{StaticResource BarButton}" Click="Mic_Click" ToolTipService.ToolTip="在当前正文后增量录音">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <FontIcon x:Name="MicIcon" Glyph="&#xE720;" FontSize="14"/>
+                        <TextBlock x:Name="MicText" Text="增量" FontSize="12" VerticalAlignment="Center"/>
+                    </StackPanel>
                 </Button>
                 <Button Style="{StaticResource BarButton}" Click="CopyButton_Click" ToolTipService.ToolTip="复制全文 (Ctrl+Shift+C)">
                     <FontIcon Glyph="&#xE8C8;" FontSize="14"/>
@@ -55,9 +79,6 @@
                         ToolTipService.ToolTip="清空">
                     <FontIcon Glyph="&#xE74D;" FontSize="14" />
                 </Button>
-                <Button x:Name="RetryVoice" Style="{StaticResource BarButton}" IsEnabled="False"
-                        Click="RetryVoice_Click" Content="重新转写" FontSize="12"
-                        ToolTipService.ToolTip="应用后台准备的完整转写"/>
                 <Button x:Name="CleanButton" Style="{StaticResource BarButton}" Content="去语气词" FontSize="12"
                         Click="Polish_Click" IsEnabled="False" ToolTipService.ToolTip="去除语气词，右键可撤销">
                     <Button.ContextFlyout>

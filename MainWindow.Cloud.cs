@@ -42,7 +42,7 @@ public sealed partial class MainWindow
         if (item == null || item.Content.ReplaceLineEndings("\r") != link.Original)
         {
             _linked = null;
-            Status("云端记录已变更，当前编辑仅保留在本地正文。");
+            Status("云端有更新，本次修改仅存本地");
             return;
         }
         _cloud.Edit(item, text);

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
     <RootNamespace>PromptHannis</RootNamespace>
@@ -26,7 +26,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Use the desktop UI components without the SDK's local ML, search and widget packages. -->
+    <PackageReference Include="Tomlyn" Version="2.11.6" />
+    <PackageReference Include="Interop.UIAutomationClient" Version="10.19041.0" />
+    <!-- Use the desktop UI components without the SDK"s local ML, search and widget packages. -->
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
     <PackageReference Include="Microsoft.WindowsAppSDK.DWrite" Version="2.7.2" />
     <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.2" />

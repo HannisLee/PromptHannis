@@ -2,14 +2,14 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $test = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([Guid]::NewGuid().ToString()))
-foreach ($name in 'VoiceOptions.cs','PortableConfig.cs') {
+foreach ($name in 'VoiceOptions.cs','PortableConfig.cs','PortableConfig.Toml.cs') {
     Copy-Item -LiteralPath (Join-Path $root "Source/Settings/$name") -Destination $test
 }
 @"
 <Project Sdk="Microsoft.NET.Sdk">
 <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework>
 <Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
-<ItemGroup><PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0"/></ItemGroup>
+<ItemGroup><PackageReference Include="Tomlyn" Version="2.11.6"/><PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0"/></ItemGroup>
 </Project>
 "@ | Set-Content (Join-Path $test 'Test.csproj')
 @"
@@ -22,25 +22,38 @@ var options = new VoiceOptions("https://example.invalid", secret, true) {
     ChatBase="https://chat.example.invalid/v1", Clean="测试换行\n标点", Brief="精简测试"
 };
 var config = new PortableConfig(options, 65, false);
-var pass = Guid.NewGuid().ToString();
-var data = config.Encrypt(pass);
-if (data.SequenceEqual(config.Encrypt(pass)) || Encoding.UTF8.GetString(data).Contains(secret))
-    throw new Exception("Encryption failed");
-if (PortableConfig.Decrypt(data,pass)!=config) throw new Exception("Round trip failed");
-void Reject(byte[] bytes, string password) {
-    try { PortableConfig.Decrypt(bytes,password); }
-    catch(CryptographicException) { return; }
-    catch(InvalidDataException) { return; }
-    throw new Exception("Accepted invalid configuration");
+var folder = AppContext.BaseDirectory;
+var file = Path.Combine(folder, "PromptHannis.config");
+var blank = PortableConfig.Defaults;
+void Check(bool ok, string message) { if (!ok) throw new Exception(message); }
+blank.Save(folder);
+Check(!File.Exists(file) && PortableConfig.Load(folder)==blank, "Fresh profile");
+var single = blank with { Voice = blank.Voice with { PasteSeconds = 20 } };
+single.Save(folder);
+Check(File.ReadAllText(file).Trim()=="paste_seconds = 20", "Only changed key");
+Check(PortableConfig.Load(folder)==single,"Single field");
+var device = new Microphone(@"test\device","外接麦克风");
+var local = config with { Voice = options with { InputDevice = device, ClickPaste = false, Clean = "引号 \"\r\n换行\\路径" } };
+local.Save(folder);
+Check(File.ReadAllText(file).Contains(secret) && PortableConfig.Load(folder)==local,"Local round trip");
+Check(PortableConfig.Parse(config.ToToml())==config, "Export round trip");
+blank.Save(folder);
+Check(!File.Exists(file), "Reset");
+File.WriteAllBytes(Path.Combine(folder,"voice.dat"), ProtectedData.Protect(
+    System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(options),null,DataProtectionScope.CurrentUser));
+File.WriteAllText(Path.Combine(folder,"opacity.txt"),"65");
+File.WriteAllText(Path.Combine(folder,"pinned.txt"),"False");
+Check(PortableConfig.Load(folder)==config, "Legacy profile");
+config.Save(folder);
+blank.Save(folder);
+Check(PortableConfig.Load(folder)==blank && !File.Exists(file), "Legacy reset");
+foreach(string bad in new[] { "", "paste_seconds = 121", "click_paste = 1", "oops = 2", "enabled = true",
+    "bitrate = 2", "opacity = nan", "auto_copy = 1\nauto_copy = 2", "api_key = 'orphan'" }) {
+    try { PortableConfig.Parse(bad); }
+    catch(InvalidDataException) { continue; }
+    throw new Exception("Accepted invalid TOML: "+bad);
 }
-Reject(data,"wrong");
-Reject(data[..40],pass);
-data[^1]^=1;
-Reject(data,pass);
-var blank = new PortableConfig(new VoiceOptions("","",false),100,true);
-if(blank.Voice.AutoCopy != 1 || (blank.Voice with { AutoCopy=0 }).AutoCopy != 0) throw new Exception("AutoCopy default failed");
-if(PortableConfig.Decrypt(blank.Encrypt(pass),pass)!=blank) throw new Exception("Blank profile failed");
-Console.WriteLine("PASS encrypted round trip, fresh profile, random salt, wrong password, truncation, tampering");
+Console.WriteLine("PASS sparse TOML, device, key, defaults, migration, reset, validation");
 namespace PromptHannis { internal sealed record Microphone(string Id, string Name); }
 "@ | Set-Content (Join-Path $test 'Program.cs')
 dotnet run --project (Join-Path $test 'Test.csproj') -p:NuGetAudit=false

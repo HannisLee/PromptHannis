@@ -86,7 +86,22 @@
                 </ScrollViewer>
         <ScrollViewer Grid.Row="2" x:Name="Scroller">
             <StackPanel Margin="28,4,28,20" Spacing="10">
-                <StackPanel x:Name="GeneralPage" Style="{StaticResource Card}" VerticalAlignment="Top">
+                <StackPanel Style="{StaticResource Card}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel Spacing="4" VerticalAlignment="Center">
+                            <TextBlock Text="自动粘贴" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                            <TextBlock x:Name="PasteHint" Style="{StaticResource Hint}"/>
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" x:Name="PasteSwitch" AutomationProperties.Name="自动粘贴"
+                                      OnContent="已开启" OffContent="已关闭" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <TextBlock Text="有效时间（秒）" VerticalAlignment="Center"/>
+                        <NumberBox Grid.Column="1" x:Name="PasteSeconds" AutomationProperties.Name="自动粘贴有效时间（秒）"
+                                   Width="144" Minimum="1" Maximum="120" SpinButtonPlacementMode="Inline"/>
+                    </Grid>
+                </StackPanel>
+                <StackPanel Style="{StaticResource Card}" VerticalAlignment="Top">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                         <StackPanel Spacing="4" VerticalAlignment="Center">
                             <TextBlock Text="开机自启" Style="{StaticResource BodyStrongTextBlockStyle}"/>
@@ -98,84 +113,79 @@
                     <TextBlock x:Name="StartupHint" Style="{StaticResource Hint}"/>
                 </StackPanel>
                 <TextBlock Text="语音转写" Margin="0,12,0,2" Style="{StaticResource SubtitleTextBlockStyle}"/>
-                <StackPanel x:Name="VoicePage" Spacing="10">
-                    <StackPanel Style="{StaticResource Card}">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                            <ComboBox x:Name="InputPicker" Header="麦克风" HorizontalAlignment="Stretch"/>
-                            <Button Grid.Column="1" VerticalAlignment="Bottom" Content="刷新列表" Click="RefreshInputs_Click"/>
+                <StackPanel Style="{StaticResource Card}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <ComboBox x:Name="InputPicker" Header="麦克风" HorizontalAlignment="Stretch"/>
+                        <Button Grid.Column="1" VerticalAlignment="Bottom" Content="刷新列表" Click="RefreshInputs_Click"/>
+                    </Grid>
+                    <Border CornerRadius="6" Padding="10,4" Background="{ThemeResource ControlFillColorDefaultBrush}">
+                        <Grid x:Name="WaveArea" Height="56">
+                            <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}"/>
+                            <Polygon x:Name="WaveShape" Fill="{ThemeResource AccentFillColorDefaultBrush}"/>
                         </Grid>
-                        <Border CornerRadius="6" Padding="10,4" Background="{ThemeResource ControlFillColorDefaultBrush}">
-                            <Grid x:Name="WaveArea" Height="56">
-                                <Border Height="1" Background="{ThemeResource ControlStrokeColorDefaultBrush}"/>
-                                <Polygon x:Name="WaveShape" Fill="{ThemeResource AccentFillColorDefaultBrush}"/>
-                            </Grid>
-                        </Border>
-                        <TextBlock x:Name="InputStatus" Style="{StaticResource Hint}"/>
-                    </StackPanel>
-                    <StackPanel Style="{StaticResource Card}">
-                        <ToggleSwitch x:Name="EnabledSwitch" Header="实时转写" OnContent="开启" OffContent="关闭"/>
-                        <TextBlock Style="{StaticResource Hint}" Text="开启后实时显示文字，停止后自动在后台转写完整录音并替换正文。关闭后仅在本机保存 WAV。"/>
-                    </StackPanel>
-                    <StackPanel Style="{StaticResource Card}">
-                        <ComboBox x:Name="ClipboardMode" Header="录音及完整转写后自动复制" HorizontalAlignment="Stretch">
-                            <ComboBoxItem Content="关闭"/>
-                            <ComboBoxItem Content="复制本次转写原文"/>
-                            <ComboBoxItem Content="去语气词后复制"/>
-                            <ComboBoxItem Content="精简后复制"/>
-                        </ComboBox>
-                        <TextBlock Style="{StaticResource Hint}" Text="录音结束时先复制实时转写文字，后台完整转写完成后自动更新正文与剪贴板（若期间未复制其他内容）。去语气词和精简仅影响剪贴板，会调用润色接口。"/>
-                    </StackPanel>
-                    <StackPanel Style="{StaticResource Card}">
-                        <TextBox x:Name="OriginBox" Header="中转站地址（转写和提示词同步共用）" PlaceholderText="https://hub.example.com"/>
-                        <PasswordBox x:Name="Secret" Header="API Key" PasswordRevealMode="Peek"/>
-                        <StackPanel Orientation="Horizontal" Spacing="12">
-                            <Button x:Name="CheckButton" Content="测试连接" Click="Check_Click"/>
-                            <HyperlinkButton Content="管理中转站" Click="Manage_Click"/>
-                        </StackPanel>
+                    </Border>
+                    <TextBlock x:Name="InputStatus" Style="{StaticResource Hint}"/>
+                </StackPanel>
+                <StackPanel Style="{StaticResource Card}">
+                    <ToggleSwitch x:Name="EnabledSwitch" Header="实时转写" OnContent="开启" OffContent="关闭"/>
+                    <TextBlock Style="{StaticResource Hint}" Text="开启后实时显示文字，停止后自动在后台转写完整录音并替换正文。关闭后仅在本机保存 WAV。"/>
+                </StackPanel>
+                <StackPanel Style="{StaticResource Card}">
+                    <ComboBox x:Name="ClipboardMode" Header="录音及完整转写后自动复制" HorizontalAlignment="Stretch">
+                        <ComboBoxItem Content="关闭"/>
+                        <ComboBoxItem Content="复制本次转写原文"/>
+                        <ComboBoxItem Content="去语气词后复制"/>
+                        <ComboBoxItem Content="精简后复制"/>
+                    </ComboBox>
+                    <TextBlock Style="{StaticResource Hint}" Text="录音结束时先复制实时转写文字，后台完整转写完成后自动更新正文与剪贴板（若期间未复制其他内容）。去语气词和精简仅影响剪贴板，会调用润色接口。"/>
+                </StackPanel>
+                <StackPanel Style="{StaticResource Card}">
+                    <TextBox x:Name="OriginBox" Header="中转站地址（转写和提示词同步共用）" PlaceholderText="https://hub.example.com"/>
+                    <PasswordBox x:Name="Secret" Header="API Key" PasswordRevealMode="Peek"/>
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Button x:Name="CheckButton" Content="测试连接" Click="Check_Click"/>
+                        <HyperlinkButton Content="管理中转站" Click="Manage_Click"/>
                     </StackPanel>
                 </StackPanel>
                 <TextBlock Text="文字润色" Margin="0,12,0,2" Style="{StaticResource SubtitleTextBlockStyle}"/>
-                <StackPanel x:Name="ChatPage" Spacing="10">
-                    <StackPanel Style="{StaticResource Card}">
-                        <TextBlock Text="OpenAI 兼容接口" Style="{StaticResource BodyStrongTextBlockStyle}"/>
-                        <TextBox x:Name="ChatUrl" Header="API Base URL" PlaceholderText="https://api.example.com/v1"/>
-                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                            <PasswordBox x:Name="ChatSecret" Header="API Key" PlaceholderText="同站点留空沿用语音密钥"/>
-                            <TextBox x:Name="ModelBox" Grid.Column="1" Header="模型名称"/>
-                        </Grid>
-                        <Button x:Name="ChatCheck" Content="测试润色" Click="ChatCheck_Click"/>
-                    </StackPanel>
-                    <StackPanel Style="{StaticResource Card}">
-                        <TextBlock Text="润色提示词" Style="{StaticResource BodyStrongTextBlockStyle}"/>
-                        <TextBlock Text="去语气词优先处理选中文字，未选择时处理最近的连续转写。精简提示词用于自动复制。" Style="{StaticResource Hint}"/>
-                        <TextBox Header="去语气词" x:Name="CleanBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72"/>
-                        <TextBox Header="精简" x:Name="BriefBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72"/>
-                    </StackPanel>
+                <StackPanel Style="{StaticResource Card}">
+                    <TextBlock Text="OpenAI 兼容接口" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                    <TextBox x:Name="ChatUrl" Header="API Base URL" PlaceholderText="https://api.example.com/v1"/>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <PasswordBox x:Name="ChatSecret" Header="API Key" PlaceholderText="同站点留空沿用语音密钥"/>
+                        <TextBox x:Name="ModelBox" Grid.Column="1" Header="模型名称"/>
+                    </Grid>
+                    <Button x:Name="ChatCheck" Content="测试润色" Click="ChatCheck_Click"/>
+                </StackPanel>
+                <StackPanel Style="{StaticResource Card}">
+                    <TextBlock Text="润色提示词" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                    <TextBlock Text="去语气词优先处理选中文字，未选择时处理最近的连续转写。精简提示词用于自动复制。" Style="{StaticResource Hint}"/>
+                    <TextBox Header="去语气词" x:Name="CleanBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72"/>
+                    <TextBox Header="精简" x:Name="BriefBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72"/>
                 </StackPanel>
                 <TextBlock Text="录音存档" Margin="0,12,0,2" Style="{StaticResource SubtitleTextBlockStyle}"/>
-                <StackPanel x:Name="StoragePage" Spacing="10">
-                    <StackPanel Style="{StaticResource Card}">
-                        <TextBlock Text="转写后的音频格式" Style="{StaticResource BodyStrongTextBlockStyle}"/>
-                        <ComboBox x:Name="Rate" HorizontalAlignment="Stretch">
-                            <ComboBoxItem Content="Opus · 24 kbps     节省空间"/>
-                            <ComboBoxItem Content="Opus · 32 kbps     推荐"/>
-                            <ComboBoxItem Content="Opus · 48 kbps     更高音质"/>
-                            <ComboBoxItem Content="WAV · 256 kbps     保留原音"/>
-                        </ComboBox>
-                        <TextBlock Text="成功转写后在后台压缩，校验通过后替换原始 WAV。设置仅用于新录音。" Style="{StaticResource Hint}"/>
-                    </StackPanel>
-                    <StackPanel Style="{StaticResource Card}">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Text="本机录音存档" Style="{StaticResource BodyStrongTextBlockStyle}"/>
-                            <TextBlock x:Name="StorageUsage" Grid.Column="1" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" FontWeight="SemiBold"/>
-                        </Grid>
-                        <ProgressBar x:Name="StorageBar" AutomationProperties.Name="录音存档空间使用率"/>
-                        <TextBlock Text="WAV 和 Opus 合计超过上限时，从最早的录音开始删除。单条超过上限也会被清理。转写文字和提示词历史不受影响。" Style="{StaticResource Hint}"/>
-                        <Button Content="打开录音文件夹" Click="Folder_Click"/>
-                    </StackPanel>
+                <StackPanel Style="{StaticResource Card}">
+                    <TextBlock Text="转写后的音频格式" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                    <ComboBox x:Name="Rate" HorizontalAlignment="Stretch">
+                        <ComboBoxItem Content="Opus · 24 kbps     节省空间"/>
+                        <ComboBoxItem Content="Opus · 32 kbps     推荐"/>
+                        <ComboBoxItem Content="Opus · 48 kbps     更高音质"/>
+                        <ComboBoxItem Content="WAV · 256 kbps     保留原音"/>
+                    </ComboBox>
+                    <TextBlock Text="成功转写后在后台压缩，校验通过后替换原始 WAV。设置仅用于新录音。" Style="{StaticResource Hint}"/>
+                </StackPanel>
+                <StackPanel Style="{StaticResource Card}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="本机录音存档" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                        <TextBlock x:Name="StorageUsage" Grid.Column="1" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" FontWeight="SemiBold"/>
+                    </Grid>
+                    <ProgressBar x:Name="StorageBar" AutomationProperties.Name="录音存档空间使用率"/>
+                    <TextBlock Text="WAV 和 Opus 合计超过上限时，从最早的录音开始删除。单条超过上限也会被清理。转写文字和提示词历史不受影响。" Style="{StaticResource Hint}"/>
+                    <Button Content="打开录音文件夹" Click="Folder_Click"/>
                 </StackPanel>
                 <TextBlock Text="配置文件" Margin="0,12,0,2" Style="{StaticResource SubtitleTextBlockStyle}"/>
                 <StackPanel Style="{StaticResource Card}">
+                    <TextBlock Text="仅保存非默认设置。TOML 格式的 .config 文件包含明文 API Key，请妥善保管。" Style="{StaticResource Hint}"/>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button x:Name="ImportButton" Click="Import_Click" Content="导入配置"/>
                         <Button x:Name="ExportButton" Click="Export_Click" Content="导出配置"/>

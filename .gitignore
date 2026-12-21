@@ -17,9 +17,14 @@
 .shots/
 
 # Local data, private configuration and exported backups
+*.config
+*.config.tmp
 *.phconfig
 *.phconfig.*
 *.dat
+voice.dat.bak
+pinned.txt.bak
+opacity.txt.bak
 .env
 .env.*
 prompts.json*

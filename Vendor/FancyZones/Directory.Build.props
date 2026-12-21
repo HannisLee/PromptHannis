@@ -1,0 +1,7 @@
+<Project>
+<PropertyGroup>
+<RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
+<ForceImportBeforeCppProps Condition="'$(MSBuildProjectExtension)' == '.vcxproj'">$(RepoRoot)Cpp.Build.props</ForceImportBeforeCppProps>
+<Version>0.102.3290</Version><VersionBuild>0</VersionBuild><VersionChannel>stable</VersionChannel>
+</PropertyGroup>
+</Project>

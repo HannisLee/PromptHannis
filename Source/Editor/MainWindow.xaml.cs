@@ -32,6 +32,8 @@ public sealed partial class MainWindow : Window
     private readonly PromptSync _cloud;
     private readonly DispatcherQueueTimer _cloudTimer;
 
+    internal FancyZonesHost Zones { get; } = new();
+
     public MainWindow()
     {
         InitializeComponent();
@@ -43,6 +45,8 @@ public sealed partial class MainWindow : Window
         string icon = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
         AppWindow.SetIcon(icon);
         InitializeTray(icon);
+        if (Zones.Enabled) _ = Zones.EnableAsync(true);
+        Closed += (_, _) => Zones.Dispose();
 
         double scale = GetDpiForWindow(_hwnd) / 96.0;
         if (AppWindow.Presenter is OverlappedPresenter p)

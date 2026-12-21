@@ -1,0 +1,460 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Add_zone" xml:space="preserve">
+    <value>添加新区域</value>
+  </data>
+  <data name="New_zone_added" xml:space="preserve">
+    <value>已添加新区域</value>
+  </data>
+  <data name="Apply" xml:space="preserve">
+    <value>应用</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Canvas_Layout_Editor" xml:space="preserve">
+    <value>画布布局编辑器</value>
+  </data>
+  <data name="Grid_Layout_Editor" xml:space="preserve">
+    <value>网格布局编辑器</value>
+  </data>
+  <data name="Crash_Report_Message_Box_Text" xml:space="preserve">
+    <value>请将 bug 报告给</value>
+  </data>
+  <data name="Custom" xml:space="preserve">
+    <value>自定义</value>
+  </data>
+  <data name="Custom_Layout_Creator" xml:space="preserve">
+    <value>自定义布局创建者</value>
+  </data>
+  <data name="Distance_adjacent_zones" xml:space="preserve">
+    <value>突出显示距离</value>
+    <comment>The pixel distance at which an adjacent zone highlights (lights up) when a window is dragged near it. This is about detection/snapping range proximity, not about making something visually stand out.</comment>
+  </data>
+  <data name="Fancy_Zones_Editor_App_Title" xml:space="preserve">
+    <value>FancyZones 编辑器</value>
+  </data>
+  <data name="Fancy_Zones_Main_Editor" xml:space="preserve">
+    <value>FancyZones 主编辑器</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>名称</value>
+  </data>
+  <data name="Save_Apply" xml:space="preserve">
+    <value>保存并应用</value>
+  </data>
+  <data name="Show_Space_Zones" xml:space="preserve">
+    <value>显示区域周围的空间</value>
+    <comment>Toggle to enable or disable displaying the padding/margin (empty space) around each zone</comment>
+  </data>
+  <data name="Space_Around_Zones" xml:space="preserve">
+    <value>区域周围的空间</value>
+    <comment>The size (in pixels) of the padding or margin (empty gap) surrounding each zone. This is about blank space/whitespace between zones, not an area or region.</comment>
+  </data>
+  <data name="Templates" xml:space="preserve">
+    <value>模板</value>
+  </data>
+  <data name="Zone_Count_Decrement" xml:space="preserve">
+    <value>递减区域数</value>
+  </data>
+  <data name="Zone_Count_Increment" xml:space="preserve">
+    <value>递增区域数</value>
+  </data>
+  <data name="Error_Invalid_Arguments" xml:space="preserve">
+    <value>FancyZones 编辑器参数无效。</value>
+  </data>
+  <data name="Error_Message_Box_Title" xml:space="preserve">
+    <value>FancyZones 编辑器错误</value>
+  </data>
+  <data name="Error_Not_Standalone_App" xml:space="preserve">
+    <value>FancyZones 编辑器不得作为独立应用程序运行。</value>
+  </data>
+  <data name="Error_Parsing_Device_Info" xml:space="preserve">
+    <value>分析设备信息数据时出错。</value>
+  </data>
+  <data name="Template_Layout_Columns" xml:space="preserve">
+    <value>列</value>
+  </data>
+  <data name="Template_Layout_Focus" xml:space="preserve">
+    <value>焦点</value>
+  </data>
+  <data name="Template_Layout_Grid" xml:space="preserve">
+    <value>网格</value>
+  </data>
+  <data name="Template_Layout_Priority_Grid" xml:space="preserve">
+    <value>“优先级”网格</value>
+  </data>
+  <data name="Template_Layout_Rows" xml:space="preserve">
+    <value>行</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="Error_Applying_Layout" xml:space="preserve">
+    <value>应用布局时出错</value>
+  </data>
+  <data name="Error_Layout_Malformed_Data" xml:space="preserve">
+    <value>布局“{0}”有格式不正确的数据</value>
+  </data>
+  <data name="Error_Loading_Custom_Layouts" xml:space="preserve">
+    <value>加载自定义布局时出错</value>
+  </data>
+  <data name="Error_Persisting_Custom_Layout" xml:space="preserve">
+    <value>暂留自定义布局时出错</value>
+  </data>
+  <data name="Error_Serializing_Deleted_Layouts" xml:space="preserve">
+    <value>序列化已删除的布局时出错</value>
+  </data>
+  <data name="Error_Exception_Message_Box_Title" xml:space="preserve">
+    <value>FancyZones 编辑器异常处理程序</value>
+  </data>
+  <data name="Error_Report" xml:space="preserve">
+    <value>请将 bug 报告给</value>
+  </data>
+  <data name="Error_Monitor_Match_Not_Found" xml:space="preserve">
+    <value>找不到匹配项({0})</value>
+  </data>
+  <data name="Reset_Layout" xml:space="preserve">
+    <value>重置布局</value>
+    <comment>as in Reset to a blank value</comment>
+  </data>
+  <data name="Choose_Layout" xml:space="preserve">
+    <value>为此桌面选择布局</value>
+  </data>
+  <data name="Choose_layout_type" xml:space="preserve">
+    <value>选择布局类型</value>
+    <comment>Dialog header that allows the user to select a specific layout type</comment>
+  </data>
+  <data name="Create" xml:space="preserve">
+    <value>创建</value>
+    <comment>Button label that creates a new layout</comment>
+  </data>
+  <data name="Create_new_layout" xml:space="preserve">
+    <value>新建布局</value>
+    <comment>Button label that allows the user to create a new layout</comment>
+  </data>
+  <data name="Custom_Layout_Create_New" xml:space="preserve">
+    <value>自定义布局</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>删除</value>
+    <comment>Context menu label that allows the user duplicate a layout</comment>
+  </data>
+  <data name="Duplicate" xml:space="preserve">
+    <value>复制</value>
+    <comment>Context menu label that allows the user duplicate a layout</comment>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>编辑</value>
+    <comment>Context menu label that allows the user edit a layout</comment>
+  </data>
+  <data name="Layout_Canvas_Description" xml:space="preserve">
+    <value>创建具有重叠区域的布局</value>
+  </data>
+  <data name="Layout_Canvas_Title" xml:space="preserve">
+    <value>画布</value>
+  </data>
+  <data name="Layout_Grid_Description" xml:space="preserve">
+    <value>创建水平或垂直堆叠的布局</value>
+  </data>
+  <data name="Layout_Grid_Title" xml:space="preserve">
+    <value>网格</value>
+  </data>
+  <data name="Merge_zones" xml:space="preserve">
+    <value>合并区域</value>
+    <comment>Button label that allows the user to merge 2 or more zones together</comment>
+  </data>
+  <data name="Monitor" xml:space="preserve">
+    <value>监视</value>
+  </data>
+  <data name="Monitor_Index" xml:space="preserve">
+    <value>监视器 {0}</value>
+  </data>
+  <data name="Dimensions" xml:space="preserve">
+    <value>尺寸</value>
+  </data>
+  <data name="Scaling" xml:space="preserve">
+    <value>缩放</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>模板设置</value>
+  </data>
+  <data name="Delete_Layout_Dialog_Announce" xml:space="preserve">
+    <value>"删除布局"对话框。</value>
+  </data>
+  <data name="Zone_Name" xml:space="preserve">
+    <value>区域</value>
+    <comment>The name of the zones.</comment>
+  </data>
+  <data name="Width_Name" xml:space="preserve">
+    <value>宽度</value>
+    <comment>The name of dimension called width.</comment>
+  </data>
+  <data name="Height_Name" xml:space="preserve">
+    <value>高度</value>
+    <comment>The name of dimension called height.</comment>
+  </data>
+  <data name="Resizer_Thumb_Announce" xml:space="preserve">
+    <value>使用箭头键调整大小，使用删除键进行删除。</value>
+    <comment>Keys and key means the keyboard keys.</comment>
+  </data>
+  <data name="Are_You_Sure" xml:space="preserve">
+    <value>是否确定?</value>
+  </data>
+  <data name="Are_You_Sure_Description" xml:space="preserve">
+    <value>确实要删除此布局吗?</value>
+  </data>
+  <data name="Edit_zones" xml:space="preserve">
+    <value>编辑区域</value>
+  </data>
+  <data name="No_Custom_Layouts_Message" xml:space="preserve">
+    <value>创建或复制布局以开始使用</value>
+  </data>
+  <data name="Delete_Zone" xml:space="preserve">
+    <value>删除区域</value>
+    <comment>A tooltip on a button that allows the user to delete a zone</comment>
+  </data>
+  <data name="Error_Parsing_Data_Title" xml:space="preserve">
+    <value>编辑器数据分析错误。</value>
+  </data>
+  <data name="Error_Parsing_Applied_Layouts_Message" xml:space="preserve">
+    <value>分析应用的布局时出错。</value>
+  </data>
+  <data name="Apply_Layout" xml:space="preserve">
+    <value>应用布局</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="NumberOfZones" xml:space="preserve">
+    <value>区域数</value>
+  </data>
+  <data name="Template_Layout_Blank" xml:space="preserve">
+    <value>无布局</value>
+  </data>
+  <data name="Create_Custom_From_Template" xml:space="preserve">
+    <value>创建自定义布局</value>
+  </data>
+  <data name="Default_Custom_Layout_Name" xml:space="preserve">
+    <value>自定义布局</value>
+  </data>
+  <data name="MergeDescription" xml:space="preserve">
+    <value>单击并跨区域拖动。</value>
+    <comment>Click mouse, hold button down and drag across multiple zones in tool</comment>
+  </data>
+  <data name="MergeName" xml:space="preserve">
+    <value>合并/删除:</value>
+    <comment>Title for concept behind Merging two zones together or removing a zone</comment>
+  </data>
+  <data name="KeyboardControlsName" xml:space="preserve">
+    <value>键盘导航:</value>
+  </data>
+  <data name="KeyboardControlsDescription" xml:space="preserve">
+    <value>
+     - 按 [Shift]+S 以拆分当前焦点区域。
+     - 按 Ctrl+Tab 以聚焦区域/大小调整器。
+     - 按 Tab 以循环区域和大小调整器。
+     - 按 Delete 以删除焦点大小调整器。
+     - 按 Arrows 以移动焦点大小调整器。</value>
+  </data>
+  <data name="KeyboardControlsDescriptionCanvas" xml:space="preserve">
+    <value>
+• 按 Ctrl+Tab 可在对话框和区域之间切换焦点。
+• 按 Shift+箭头键可将焦点区域的大小调整 10 像素(每条边 5 像素)。
+• 按 Ctrl+Shift+箭头键可将焦点区域的大小调整 2 像素(每条边 1 像素)。
+• 按箭头键可将焦点区域移动 10 像素。
+• 按 Ctrl+箭头键可将焦点区域移动 1 像素。</value>
+  </data>
+  <data name="SplitterDescription" xml:space="preserve">
+    <value>按住 Shift 键进行垂直拆分。</value>
+    <comment>A segmenter visual for splitting one item into two.  This would be the vertical line. Shift key is referring to key on keyboard</comment>
+  </data>
+  <data name="SplitterName" xml:space="preserve">
+    <value>拆分器:</value>
+    <comment>Title for concept: A segmenter visual for splitting one item into two.  This would be the vertical line</comment>
+  </data>
+  <data name="QuickKey_Description" xml:space="preserve">
+    <value>按 Windows 键 + Ctrl + Alt + 选择的键以应用此布局</value>
+  </data>
+  <data name="Quick_Key_None" xml:space="preserve">
+    <value>无</value>
+  </data>
+  <data name="Number_of_zones" xml:space="preserve">
+    <value>区域数</value>
+  </data>
+  <data name="Pixels" xml:space="preserve">
+    <value>像素</value>
+    <comment>Abbreviation of pixels</comment>
+  </data>
+  <data name="QuickKey_Title" xml:space="preserve">
+    <value>布局快捷键</value>
+  </data>
+  <data name="Edit_Template" xml:space="preserve">
+    <value>编辑“{0}”</value>
+  </data>
+  <data name="Edit_Layout_Open_Announce" xml:space="preserve">
+    <value>打开</value>
+  </data>
+  <data name="Layout_Creation_Announce" xml:space="preserve">
+    <value>已成功创建自定义布局。</value>
+  </data>
+  <data name="OpenSettings" xml:space="preserve">
+    <value>打开设置</value>
+  </data>
+  <data name="Error_Parsing_Layout_Hotkeys_Message" xml:space="preserve">
+    <value>分析布局热键时出错。</value>
+  </data>
+  <data name="Error_Parsing_Layout_Templates_Message" xml:space="preserve">
+    <value>分析模板布局时出错。</value>
+  </data>
+  <data name="Error_Parsing_Custom_Layouts_Message" xml:space="preserve">
+    <value>分析自定义布局时出错。</value>
+  </data>
+  <data name="Custom_slider_announce" xml:space="preserve">
+    <value>{0}滑块。可能的范围是从{1}到{2}。值{3}。</value>
+  </data>
+  <data name="Pixel_Value" xml:space="preserve">
+    <value>{0} 像素</value>
+  </data>
+  <data name="Template_Zone_Count_Value" xml:space="preserve">
+    <value>{0} 区域</value>
+  </data>
+  <data name="Zones" xml:space="preserve">
+    <value>区域</value>
+  </data>
+  <data name="Default_Layout_Horizontal" xml:space="preserve">
+    <value>水平监视器方向的默认布局</value>
+  </data>
+  <data name="Set_Layout_As_Horizontal_Default" xml:space="preserve">
+    <value>将布局设置为水平监视器方向的默认布局</value>
+  </data>
+  <data name="Error_Parsing_Default_Layouts_Message" xml:space="preserve">
+    <value>分析默认布局时出错。</value>
+  </data>
+  <data name="Default_Layout_Vertical" xml:space="preserve">
+    <value>垂直监视器方向的默认布局</value>
+  </data>
+  <data name="Set_Layout_As_Vertical_Default" xml:space="preserve">
+    <value>将布局设置为垂直监视器方向的默认布局</value>
+  </data>
+  <data name="Error_Parsing_Editor_Parameters_Message" xml:space="preserve">
+    <value>分析编辑器参数时出错。</value>
+  </data>
+</root>

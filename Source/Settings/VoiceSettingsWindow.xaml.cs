@@ -37,26 +37,27 @@ public sealed partial class VoiceSettingsWindow : Window
         AppWindow.TitleBar.PreferredHeightOption = Microsoft.UI.Windowing.TitleBarHeightOption.Tall;
         AppWindow.IsShownInSwitchers = owner.AppWindow.IsShownInSwitchers;
         AppWindow.SetIcon(System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
-        var area = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(AppWindow.Id,
-            Microsoft.UI.Windowing.DisplayAreaFallback.Primary).WorkArea;
-        int w = Math.Min(area.Width, (int)(720 * scale)), h = Math.Min(area.Height, (int)(780 * scale));
-        AppWindow.MoveAndResize(new RectInt32(area.X + (area.Width - w)/2, area.Y + (area.Height - h)/2, w, h));
+        ConfigurePlacement(scale);
+        ConfigureZones();
+        Tabs.SelectedIndex = 0;
         Tabs.SelectionChanged += (_, _) =>
         {
-            VoicePage.Visibility = Tabs.SelectedItem == Tabs.Items[0] ? Visibility.Visible : Visibility.Collapsed;
-            UpdatePreview();
-            ChatPage.Visibility = Tabs.SelectedItem == Tabs.Items[1] ? Visibility.Visible : Visibility.Collapsed;
-            StoragePage.Visibility = Tabs.SelectedItem == Tabs.Items[2] ? Visibility.Visible : Visibility.Collapsed;
-            if (StoragePage.Visibility == Visibility.Visible) RefreshStorage();
             Feedback.Text = "";
-            GeneralPage.Visibility = Tabs.SelectedItem == Tabs.Items[4] ? Visibility.Visible : Visibility.Collapsed;
-            if (GeneralPage.Visibility == Visibility.Visible) ReadStartup();
-            bool history = Tabs.SelectedItem == Tabs.Items[3];
-            Scroller.Visibility = history ? Visibility.Collapsed : Visibility.Visible;
+            bool history = Tabs.SelectedIndex == 1;
+            bool zones = Tabs.SelectedIndex == 2;
+            PageTitle.Text = zones ? "FancyZones" : history ? "提示词历史" : "常规";
+            Scroller.Visibility = history || zones ? Visibility.Collapsed : Visibility.Visible;
             HistoryPage.Visibility = history ? Visibility.Visible : Visibility.Collapsed;
-            if (history) { FilterHistory(); _cloud.Refresh(); }
+            ZonesPage.Visibility = zones ? Visibility.Visible : Visibility.Collapsed;
+            SaveSettings.Visibility = zones || history ? Visibility.Collapsed : Visibility.Visible;
+            if (zones) { LoadZones(); ZonesPage.ChangeView(null, 0, null, true); }
+            else if (history) { FilterHistory(); _cloud.Refresh(); }
+            else { ReadStartup(); RefreshStorage(); }
+            UpdatePreview();
             Scroller.ChangeView(null, 0, null, true);
         };
+        ReadStartup();
+        RefreshStorage();
         Populate(settings);
         InputPicker.SelectionChanged += (_, _) => UpdatePreview();
     }

@@ -9,6 +9,8 @@
     <Platforms>x64;ARM64</Platforms>
     <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
     <UseWinUI>true</UseWinUI>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Vendor\**</DefaultItemExcludes>
+    <ZonesOutput>Vendor\FancyZones\bin\$(Platform)\</ZonesOutput>
     <!-- Unpackaged: plain .exe, no MSIX install needed -->
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
@@ -17,6 +19,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Content Include="$(ZonesOutput)PowerToys.FancyZones.exe;$(ZonesOutput)PowerToys.FancyZonesEditor.exe;Vendor\FancyZones\LICENSE;Vendor\FancyZones\NOTICE.md;Vendor\FancyZones\deps\spdlog-LICENSE"
+             Link="FancyZones\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="Assets\AppIcon.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\AppIcon.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
@@ -30,4 +34,7 @@
     <PackageReference Include="NAudio.WinMM" Version="2.2.1" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
   </ItemGroup>
+  <Target Name="BuildFancyZones" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\tools\build-zones.ps1&quot; -Platform $(Platform)" />
+  </Target>
 </Project>

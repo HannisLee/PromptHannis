@@ -3,7 +3,7 @@
     xmlns:local="using:PromptHannis"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="设置 · PromptHannis">
     <Window.SystemBackdrop><MicaBackdrop /></Window.SystemBackdrop>
-    <Grid RowDefinitions="44,Auto,*,Auto">
+    <Grid RowDefinitions="44,*">
         <Grid.Resources>
             <Style TargetType="StackPanel" x:Key="Card">
                 <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}"/>
@@ -25,24 +25,68 @@
                 <TextBlock x:Name="ProductVersion" Style="{StaticResource CaptionTextBlockStyle}"/>
             </StackPanel>
         </Grid>
-        <StackPanel Grid.Row="1" Margin="28,10,28,12" Spacing="12">
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                <TextBlock Text="设置" Style="{StaticResource TitleTextBlockStyle}"/>
-                <Button Grid.Column="1" x:Name="ImportButton" Click="Import_Click" Content="导入配置"/>
-                <Button Grid.Column="2" x:Name="ExportButton" Click="Export_Click" Content="导出配置"
-                        ToolTipService.ToolTip="加密导出接口、密钥、提示词和偏好设置"/>
-            </Grid>
-            <SelectorBar x:Name="Tabs">
-                <SelectorBarItem Text="语音转写" IsSelected="True"><SelectorBarItem.Icon><FontIcon Glyph="&#xE720;"/></SelectorBarItem.Icon></SelectorBarItem>
-                <SelectorBarItem Text="文字润色"><SelectorBarItem.Icon><FontIcon Glyph="&#xE70F;"/></SelectorBarItem.Icon></SelectorBarItem>
-                <SelectorBarItem Text="录音存档"><SelectorBarItem.Icon><FontIcon Glyph="&#xE8B7;"/></SelectorBarItem.Icon></SelectorBarItem>
-                <SelectorBarItem Text="提示词历史"><SelectorBarItem.Icon><FontIcon Glyph="&#xE81C;"/></SelectorBarItem.Icon></SelectorBarItem>
-                <SelectorBarItem Text="常规"><SelectorBarItem.Icon><FontIcon Glyph="&#xE713;"/></SelectorBarItem.Icon></SelectorBarItem>
-            </SelectorBar>
-        </StackPanel>
+        <Grid Grid.Row="1" ColumnDefinitions="222,*">
+            <StackPanel Margin="12,22,12,0" Spacing="18">
+                <TextBlock Text="设置" Margin="16,0" Style="{StaticResource SubtitleTextBlockStyle}"/>
+                <ListView x:Name="Tabs" SelectedIndex="0" SelectionMode="Single" IsItemClickEnabled="True">
+                    <ListViewItem>
+                        <StackPanel Orientation="Horizontal" Spacing="14">
+                            <FontIcon Glyph="&#xE713;" FontSize="16"/><TextBlock Text="常规"/>
+                        </StackPanel>
+                    </ListViewItem>
+                    <ListViewItem>
+                        <StackPanel Orientation="Horizontal" Spacing="14">
+                            <FontIcon Glyph="&#xE81C;" FontSize="16"/><TextBlock Text="提示词历史"/>
+                        </StackPanel>
+                    </ListViewItem>
+                    <ListViewItem>
+                        <StackPanel Orientation="Horizontal" Spacing="14">
+                            <FontIcon Glyph="&#xE80A;" FontSize="16"/><TextBlock Text="FancyZones"/>
+                        </StackPanel>
+                    </ListViewItem>
+                </ListView>
+            </StackPanel>
+            <Border Grid.Column="1" Background="{ThemeResource LayerFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1,1,0,0" CornerRadius="10,0,0,0">
+            <Grid RowDefinitions="Auto,Auto,*,Auto" MaxWidth="1120">
+                <TextBlock x:Name="PageTitle" Text="常规" Margin="28,20,28,16" Style="{StaticResource TitleTextBlockStyle}"/>
+                <ScrollViewer x:Name="ZonesPage" Grid.Row="2" Visibility="Collapsed">
+                    <StackPanel Margin="28,4,28,28" Spacing="10">
+                        <StackPanel Style="{StaticResource Card}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <StackPanel Spacing="4" VerticalAlignment="Center">
+                                    <TextBlock Text="启用 FancyZones" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                                    <TextBlock x:Name="ZoneStatus" Style="{StaticResource Hint}"/>
+                                </StackPanel>
+                                <ToggleSwitch x:Name="ZoneSwitch" Grid.Column="1" OnContent="开" OffContent="关" MinWidth="86"/>
+                            </Grid>
+                        </StackPanel>
+                        <StackPanel Style="{StaticResource Card}">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="18">
+                                <Grid Width="104" Height="64" ColumnDefinitions="*,2*,*" ColumnSpacing="3" Padding="4"
+                                      CornerRadius="6" Background="{ThemeResource ControlFillColorSecondaryBrush}">
+                                    <Border Background="{ThemeResource AccentFillColorDefaultBrush}" Opacity=".35" CornerRadius="3"/>
+                                    <Border Grid.Column="1" Background="{ThemeResource AccentFillColorDefaultBrush}" CornerRadius="3"/>
+                                    <Border Grid.Column="2" Background="{ThemeResource AccentFillColorDefaultBrush}" Opacity=".35" CornerRadius="3"/>
+                                </Grid>
+                                <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                    <TextBlock Text="布局编辑器" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                                    <TextBlock Text="为每台显示器创建网格或画布布局，并分配布局快捷键。" Style="{StaticResource Hint}"/>
+                                </StackPanel>
+                                <Button x:Name="ZoneEditor" Grid.Column="2" Content="启动布局编辑器" Style="{StaticResource AccentButtonStyle}"/>
+                            </Grid>
+                            <Grid x:Name="ImportZonesRow" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                <TextBlock Text="检测到 PowerToys 配置，可导入分区、快捷键和窗口历史。导入后两套配置独立保存。" VerticalAlignment="Center" Style="{StaticResource Hint}"/>
+                                <Button x:Name="ImportZones" Grid.Column="1" Content="从 PowerToys 导入"/>
+                            </Grid>
+                        </StackPanel>
+                        <TextBlock Text="分区设置" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,14,0,4"/>
+                        <StackPanel x:Name="ZoneOptions" Spacing="6"/>
+                    </StackPanel>
+                </ScrollViewer>
         <ScrollViewer Grid.Row="2" x:Name="Scroller">
-            <Grid Margin="28,4,28,20">
-                <StackPanel x:Name="GeneralPage" Visibility="Collapsed" Style="{StaticResource Card}" VerticalAlignment="Top">
+            <StackPanel Margin="28,4,28,20" Spacing="10">
+                <StackPanel x:Name="GeneralPage" Style="{StaticResource Card}" VerticalAlignment="Top">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                         <StackPanel Spacing="4" VerticalAlignment="Center">
                             <TextBlock Text="开机自启" Style="{StaticResource BodyStrongTextBlockStyle}"/>
@@ -53,6 +97,7 @@
                     </Grid>
                     <TextBlock x:Name="StartupHint" Style="{StaticResource Hint}"/>
                 </StackPanel>
+                <TextBlock Text="语音转写" Margin="0,12,0,2" Style="{StaticResource SubtitleTextBlockStyle}"/>
                 <StackPanel x:Name="VoicePage" Spacing="10">
                     <StackPanel Style="{StaticResource Card}">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
@@ -89,7 +134,8 @@
                         </StackPanel>
                     </StackPanel>
                 </StackPanel>
-                <StackPanel x:Name="ChatPage" Spacing="10" Visibility="Collapsed">
+                <TextBlock Text="文字润色" Margin="0,12,0,2" Style="{StaticResource SubtitleTextBlockStyle}"/>
+                <StackPanel x:Name="ChatPage" Spacing="10">
                     <StackPanel Style="{StaticResource Card}">
                         <TextBlock Text="OpenAI 兼容接口" Style="{StaticResource BodyStrongTextBlockStyle}"/>
                         <TextBox x:Name="ChatUrl" Header="API Base URL" PlaceholderText="https://api.example.com/v1"/>
@@ -106,7 +152,8 @@
                         <TextBox Header="精简" x:Name="BriefBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72"/>
                     </StackPanel>
                 </StackPanel>
-                <StackPanel x:Name="StoragePage" Spacing="10" Visibility="Collapsed">
+                <TextBlock Text="录音存档" Margin="0,12,0,2" Style="{StaticResource SubtitleTextBlockStyle}"/>
+                <StackPanel x:Name="StoragePage" Spacing="10">
                     <StackPanel Style="{StaticResource Card}">
                         <TextBlock Text="转写后的音频格式" Style="{StaticResource BodyStrongTextBlockStyle}"/>
                         <ComboBox x:Name="Rate" HorizontalAlignment="Stretch">
@@ -127,7 +174,14 @@
                         <Button Content="打开录音文件夹" Click="Folder_Click"/>
                     </StackPanel>
                 </StackPanel>
-            </Grid>
+                <TextBlock Text="配置文件" Margin="0,12,0,2" Style="{StaticResource SubtitleTextBlockStyle}"/>
+                <StackPanel Style="{StaticResource Card}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button x:Name="ImportButton" Click="Import_Click" Content="导入配置"/>
+                        <Button x:Name="ExportButton" Click="Export_Click" Content="导出配置"/>
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
         </ScrollViewer>
         <Grid x:Name="HistoryPage" Grid.Row="2" Visibility="Collapsed" Margin="28,4,28,18"
               RowDefinitions="Auto,Auto,3*,Auto,2*" RowSpacing="10">
@@ -172,9 +226,12 @@
             <TextBox x:Name="HistoryBody" Grid.Row="4" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
                      Padding="14" ScrollViewer.VerticalScrollBarVisibility="Auto" PlaceholderText="选择记录查看全文"/>
         </Grid>
-        <Grid Grid.Row="3" Padding="28,16" ColumnDefinitions="*,Auto" ColumnSpacing="16" Background="{ThemeResource LayerFillColorDefaultBrush}">
+        <Grid x:Name="SettingsFooter" Grid.Row="3" Padding="28,16" ColumnDefinitions="*,Auto" ColumnSpacing="16" Background="{ThemeResource LayerFillColorDefaultBrush}">
             <TextBlock x:Name="Feedback" TextWrapping="Wrap" VerticalAlignment="Center"/>
             <Button Grid.Column="1" x:Name="SaveSettings" Content="保存设置" MinWidth="112" Click="Save_Click" Style="{StaticResource AccentButtonStyle}"/>
+        </Grid>
+            </Grid>
+            </Border>
         </Grid>
     </Grid>
 </Window>

@@ -26,7 +26,7 @@ public sealed partial class VoiceSettingsWindow
     private void UpdatePreview()
     {
         StopPreview();
-        if (!_active || VoicePage.Visibility != Visibility.Visible || InputPicker.SelectedIndex < 0)
+        if (!_active || Scroller.Visibility != Visibility.Visible || InputPicker.SelectedIndex < 0)
         {
             InputStatus.Text = "麦克风测试已暂停";
             return;

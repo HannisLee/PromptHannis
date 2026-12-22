@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.UI.Windowing;
@@ -24,8 +23,7 @@ public sealed partial class MainWindow : Window
     private static readonly string SaveDir =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PromptHannis");
     private static readonly string SavePath = Path.Combine(SaveDir, "text.txt");
-    private static readonly string PinPath = Path.Combine(SaveDir, "pinned.txt");
-    private static readonly string OpacityPath = Path.Combine(SaveDir, "opacity.txt");
+    private bool _windowDirty;
 
     private readonly DispatcherQueueTimer _saveTimer;
     private readonly IntPtr _hwnd;
@@ -82,7 +80,7 @@ public sealed partial class MainWindow : Window
             _closing = true;
             StopVoice();
         };
-        Closed += (_, _) => { _cloudTimer.Stop(); Save(); _lifetime.Cancel(); _retry?.Cancel(); _settings?.Close(); };
+        Closed += (_, _) => { _paste.Cancel(); _cloudTimer.Stop(); Save(); _lifetime.Cancel(); _retry?.Cancel(); _settings?.Close(); };
 
         var copyAccel = new KeyboardAccelerator { Key = VirtualKey.C, Modifiers = VirtualKeyModifiers.Control | VirtualKeyModifiers.Shift };
         copyAccel.Invoked += (_, e) => { CopyAll(); e.Handled = true; };
@@ -109,8 +107,12 @@ public sealed partial class MainWindow : Window
         PinButton.Margin = new Thickness(0, 0, AppWindow.TitleBar.RightInset / scale + 4, 0);
     }
 
-    private void PinButton_Click(object sender, RoutedEventArgs e) =>
+    private void PinButton_Click(object sender, RoutedEventArgs e)
+    {
         SetTopmost(PinButton.IsChecked == true);
+        _windowDirty = true;
+        Save();
+    }
 
     private void CopyButton_Click(object sender, RoutedEventArgs e) => CopyAll();
 
@@ -155,6 +157,7 @@ public sealed partial class MainWindow : Window
     private void OpacitySlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
     {
         if (_hwnd == IntPtr.Zero) return; // fires during InitializeComponent
+        _windowDirty = true;
         ApplyOpacity(e.NewValue);
         _saveTimer.Stop();
         _saveTimer.Start();
@@ -175,10 +178,13 @@ public sealed partial class MainWindow : Window
 
     internal void ApplyConfig(PortableConfig config)
     {
-        config.Voice.Save();
+        config.Save();
+        _copyVersion++;
+        _pasteAllowed = false;
+        _paste.Cancel();
         PinButton.IsChecked = config.Pinned;
         OpacitySlider.Value = config.Opacity;
-        Save();
+        _windowDirty = false;
         _cloud.Refresh();
     }
 
@@ -193,16 +199,11 @@ public sealed partial class MainWindow : Window
                 Editor.Text = File.ReadAllText(SavePath);
                 Editor.SelectionStart = Editor.Text.Length;
             }
-            if (File.Exists(PinPath) && bool.TryParse(File.ReadAllText(PinPath), out bool pinned))
-            {
-                PinButton.IsChecked = pinned;
-                SetTopmost(pinned);
-            }
-            if (File.Exists(OpacityPath) &&
-                double.TryParse(File.ReadAllText(OpacityPath), NumberStyles.Float, CultureInfo.InvariantCulture, out var op))
-            {
-                OpacitySlider.Value = Math.Clamp(op, OpacitySlider.Minimum, OpacitySlider.Maximum);
-            }
+            var config = PortableConfig.Load();
+            PinButton.IsChecked = config.Pinned;
+            SetTopmost(config.Pinned);
+            OpacitySlider.Value = config.Opacity;
+            _windowDirty = false;
         }
         catch { /* ignore unreadable save files */ }
         ApplyOpacity(OpacitySlider.Value);
@@ -215,8 +216,11 @@ public sealed partial class MainWindow : Window
             Directory.CreateDirectory(SaveDir);
             File.WriteAllText(SavePath, Editor.Text);
             SavePromptEdit();
-            File.WriteAllText(PinPath, (PinButton.IsChecked == true).ToString());
-            File.WriteAllText(OpacityPath, OpacitySlider.Value.ToString(CultureInfo.InvariantCulture));
+            if (_windowDirty)
+            {
+                CaptureConfig(VoiceOptions.Load()).Save();
+                _windowDirty = false;
+            }
         }
         catch { /* best effort */ }
     }

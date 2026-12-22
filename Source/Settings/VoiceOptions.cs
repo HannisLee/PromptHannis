@@ -3,7 +3,6 @@ using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -27,13 +26,10 @@ internal sealed record VoiceOptions(string Origin, string Key, bool Enabled)
 
     public Microphone? InputDevice { get; init; }
 
-    private static readonly string FileName = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PromptHannis", "voice.dat");
+    public bool ClickPaste { get; init; } = true;
+    public int PasteSeconds { get; init; } = 15;
 
-    public static VoiceOptions Load() => File.Exists(FileName)
-        ? JsonSerializer.Deserialize<VoiceOptions>(ProtectedData.Unprotect(
-            File.ReadAllBytes(FileName), null, DataProtectionScope.CurrentUser)) ?? throw new InvalidDataException()
-        : new("", "", false);
+    public static VoiceOptions Load() => PortableConfig.Load().Voice;
 
     public static bool ValidStation(string address, out string origin)
     {
@@ -52,14 +48,6 @@ internal sealed record VoiceOptions(string Origin, string Key, bool Enabled)
 
     public bool ValidChat() => !string.IsNullOrWhiteSpace(Clean) && !string.IsNullOrWhiteSpace(Brief) &&
         (ChatBase == "" ? ChatKey == "" : ValidUrl(ChatBase, out _) && !string.IsNullOrWhiteSpace(Model));
-
-    public void Save()
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(FileName)!);
-        File.WriteAllBytes(FileName + ".tmp", ProtectedData.Protect(
-            JsonSerializer.SerializeToUtf8Bytes(this), null, DataProtectionScope.CurrentUser));
-        File.Move(FileName + ".tmp", FileName, true);
-    }
 
     private static readonly HttpClient Client = new(new HttpClientHandler { AllowAutoRedirect = false })
         { Timeout = TimeSpan.FromSeconds(60) };

@@ -26,6 +26,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Tomlyn" Version="2.11.6" />
+    <PackageReference Include="Interop.UIAutomationClient" Version="10.19041.0" />
     <!-- Use the desktop UI components without the SDK's local ML, search and widget packages. -->
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
     <PackageReference Include="Microsoft.WindowsAppSDK.DWrite" Version="2.7.2" />

@@ -26,6 +26,7 @@ public sealed partial class MainWindow
 
     private void ClearDraft()
     {
+        _paste.Cancel();
         SavePromptEdit();
         _linked = null;
         _prepared = null;
@@ -148,6 +149,8 @@ public sealed partial class MainWindow
     private void ToggleVoice(bool clearFirst)
     {
         if (_mic != null) { StopVoice(); return; }
+        _paste.Cancel();
+        _copyVersion++;
         VoiceOptions options;
         try { options = VoiceOptions.Load(); }
         catch { Status("请重新保存语音设置"); return; }

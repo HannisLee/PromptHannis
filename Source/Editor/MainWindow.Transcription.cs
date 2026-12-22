@@ -52,6 +52,7 @@ public sealed partial class MainWindow
         _prepared = null;
         if (_recordOptions?.Origin != options.Origin) _canAppend = false;
         _recordOptions = options;
+        _pasteAllowed = options.ClickPaste;
         _archiving = Task.CompletedTask;
         _original = Editor.Text;
         _prefix = VoiceEntry.Prefix(_original);
@@ -170,6 +171,8 @@ public sealed partial class MainWindow
         finally { _files.Release(); }
     }
 
+    private readonly ClickPaste _paste = new();
+    private bool _pasteAllowed;
     private int _copyVersion;
     private uint _autoCopySeq;
 
@@ -189,6 +192,7 @@ public sealed partial class MainWindow
             {
                 CopyText(text);
                 _autoCopySeq = GetClipboardSequenceNumber();
+                if (_pasteAllowed) _paste.Arm(stem, _autoCopySeq, options.PasteSeconds);
             }
         }
         catch { if (Current()) Status("复制失败，请检查润色设置"); }

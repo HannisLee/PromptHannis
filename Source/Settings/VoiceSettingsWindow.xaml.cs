@@ -58,8 +58,20 @@ public sealed partial class VoiceSettingsWindow : Window
         };
         ReadStartup();
         RefreshStorage();
+        ClipboardMode.SelectionChanged += (_, _) => UpdatePasteControls();
+        PasteSwitch.Toggled += (_, _) => UpdatePasteControls();
         Populate(settings);
         InputPicker.SelectionChanged += (_, _) => UpdatePreview();
+    }
+
+    private void UpdatePasteControls()
+    {
+        PasteSeconds.IsEnabled = PasteSwitch.IsOn;
+        PasteHint.Text = !PasteSwitch.IsOn
+            ? "关闭后不会自动粘贴，自动复制设置保持不变。"
+            : ClipboardMode.SelectedIndex == 0
+                ? "请在下方「语音转写」中开启自动复制，自动粘贴才能生效。"
+                : "转写自动复制后，点击其他应用的输入框粘贴一次。按 Esc 取消。";
     }
 
     private void ReadStartup()
@@ -115,6 +127,9 @@ public sealed partial class VoiceSettingsWindow : Window
         ModelBox.Text = settings.Model;
         CleanBox.Text = settings.Clean;
         ClipboardMode.SelectedIndex = Math.Clamp(settings.AutoCopy, 0, 3);
+        PasteSwitch.IsOn = settings.ClickPaste;
+        PasteSeconds.Value = settings.PasteSeconds;
+        UpdatePasteControls();
         BriefBox.Text = settings.Brief;
         Rate.SelectedIndex = settings.Bitrate switch { 24 => 0, 48 => 2, 0 => 3, _ => 1 };
         OriginBox.Text = settings.Origin;
@@ -253,9 +268,16 @@ public sealed partial class VoiceSettingsWindow : Window
             Feedback.Text = "请填写 API Key。";
             return null;
         }
+        if (!PasteSwitch.IsOn && !double.IsFinite(PasteSeconds.Value)) PasteSeconds.Value = 15;
+        if (!double.IsFinite(PasteSeconds.Value) || PasteSeconds.Value != Math.Truncate(PasteSeconds.Value)
+            || PasteSeconds.Value is < 1 or > 120)
+        {
+            Feedback.Text = "有效时间请输入 1 到 120 之间的整数。";
+            return null;
+        }
         var options = new VoiceOptions(origin, Secret.Password.Trim(), EnabledSwitch.IsOn)
         {
-            InputDevice = SelectedInput,
+            InputDevice = SelectedInput, ClickPaste = PasteSwitch.IsOn, PasteSeconds = (int)PasteSeconds.Value,
             ChatBase = ChatUrl.Text.Trim(), ChatKey = ChatSecret.Password.Trim(), Model = ModelBox.Text.Trim(),
             Clean = CleanBox.Text.Trim(), AutoCopy = ClipboardMode.SelectedIndex, Brief = BriefBox.Text.Trim(),
             Bitrate = Rate.SelectedIndex switch { 0 => 24, 2 => 48, 3 => 0, _ => 32 }
@@ -312,7 +334,7 @@ public sealed partial class VoiceSettingsWindow : Window
     private void Save_Click(object sender, RoutedEventArgs e)
     {
         if (Read(false) is not { } options) return;
-        try { options.Save(); Close(); }
+        try { _owner.ApplyConfig(_owner.CaptureConfig(options)); Close(); }
         catch { Feedback.Text = "保存失败，请检查本地目录权限。"; }
     }
 }

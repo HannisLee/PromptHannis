@@ -696,6 +696,10 @@ FancyZones::OnKeyDown(PKBDLLHOOKSTRUCT info) noexcept
         m_sideButtons.Cancel();
         return true;
     }
+    if (m_sideButtons.KeyEvent(*info, true))
+    {
+        return true;
+    }
     m_monitorRotationKeyState.Update(info->vkCode, true);
 
     // Return true to swallow the keyboard event
@@ -801,6 +805,10 @@ FancyZones::OnKeyDown(PKBDLLHOOKSTRUCT info) noexcept
 IFACEMETHODIMP_(bool)
 FancyZones::OnKeyUp(PKBDLLHOOKSTRUCT info) noexcept
 {
+    if (m_sideButtons.KeyEvent(*info, false))
+    {
+        return true;
+    }
     const bool wasMonitorRotationPreviewActive = m_monitorRotationPreviewActive;
     const bool isActivatorKey = IsMonitorRotationActivatorKey(info->vkCode);
     const bool wasConsumed = m_monitorRotationKeyState.ReleaseWasConsumed(info->vkCode);

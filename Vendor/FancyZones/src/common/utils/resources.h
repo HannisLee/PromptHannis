@@ -2,30 +2,42 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <string>
-#include <atlstr.h>
 
 #include <common/utils/language_helper.h>
 
+
+// Loads a string in exactly the given language. String tables hold blocks of 16
+// length-prefixed entries. Win32 only, so the ATL component is not required.
+inline std::wstring load_string_for_language(HINSTANCE instance, UINT id, WORD language)
+{
+    const auto block = FindResourceExW(instance, MAKEINTRESOURCEW(6) /* RT_STRING */, MAKEINTRESOURCEW((id >> 4) + 1), language);
+    const auto handle = block ? LoadResource(instance, block) : nullptr;
+    auto entry = handle ? static_cast<const WCHAR*>(LockResource(handle)) : nullptr;
+    if (!entry)
+    {
+        return {};
+    }
+
+    const auto end = entry + SizeofResource(instance, block) / sizeof(WCHAR);
+    for (UINT skip = id & 15; skip && entry < end; --skip)
+    {
+        entry += 1 + *entry;
+    }
+
+    if (entry >= end || entry + 1 + *entry > end)
+    {
+        return {};
+    }
+
+    return { entry + 1, static_cast<size_t>(*entry) };
+}
 
 inline std::wstring get_english_fallback_string(UINT resource_id, HINSTANCE instance)
 {
     // Try to load en-us string as the first fallback.
     WORD english_language = MAKELANGID(LANG_ENGLISH, SUBLANG_ENGLISH_US);
 
-    ATL::CStringW english_string;
-    try
-    {
-        if (!english_string.LoadStringW(instance, resource_id, english_language))
-        {
-            return {};
-        }
-    }
-    catch (...)
-    {
-        return {};
-    }
-
-    return std::wstring(english_string);
+    return load_string_for_language(instance, resource_id, english_language);
 }
 
 inline std::wstring get_resource_string_language_override(UINT resource_id, HINSTANCE instance)
@@ -149,23 +161,7 @@ inline std::wstring get_resource_string_language_override(UINT resource_id, HINS
         }
 
         WORD languageID = MAKELANGID(lang, sublang);
-        ATL::CStringW result;
-        try
-        {
-            if (!result.LoadStringW(instance, resource_id, languageID))
-            {
-                return {};
-            }
-        }
-        catch (...)
-        {
-            return {};
-        }
-
-        if (!result.IsEmpty())
-        {
-            return std::wstring(result);
-        }
+        return load_string_for_language(instance, resource_id, languageID);
     }
 
     return {};

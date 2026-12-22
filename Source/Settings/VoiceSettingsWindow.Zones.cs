@@ -117,10 +117,10 @@ public sealed partial class VoiceSettingsWindow
         group.Children.Add(row);
     }
 
-    private void Switch(StackPanel group, string key, string label, bool initial = false, Action? changed = null)
+    private void Switch(StackPanel group, string key, string label, bool initial = false)
     {
         var toggle = new ToggleSwitch { IsOn = Value(key)?.GetValue<bool>() ?? initial, OnContent = "开", OffContent = "关", MinWidth = 86 };
-        toggle.Toggled += (_, _) => { Change(key, JsonValue.Create(toggle.IsOn)!); changed?.Invoke(); };
+        toggle.Toggled += (_, _) => Change(key, JsonValue.Create(toggle.IsOn)!);
         Row(group, label, toggle);
     }
 
@@ -163,7 +163,9 @@ public sealed partial class VoiceSettingsWindow
         192 => "\u0060", 33 => "PgUp", 34 => "PgDn",
         186 => ";", 187 => "=", 188 => ",", 189 => "-", 190 => ".", 191 => "/",
         219 => "[", 220 => "\\", 221 => "]", 222 => "'",
-        _ => ((VirtualKey)code).ToString()
+        4 => "鼠标中键", 5 => "鼠标后退键", 6 => "鼠标前进键", 166 => "浏览器后退", 167 => "浏览器前进",
+        173 => "静音", 174 => "音量减", 175 => "音量加", 176 => "下一曲", 177 => "上一曲", 178 => "停止播放", 179 => "播放/暂停",
+        _ => Enum.IsDefined((VirtualKey)code) ? ((VirtualKey)code).ToString() : $"按键 {code}"
     };
 
     private static string DisplayKey(JsonNode combo) => string.Join(" + ",
@@ -174,41 +176,65 @@ public sealed partial class VoiceSettingsWindow
         new[] { (chord.Win, "Win"), (chord.Ctrl, "Ctrl"), (chord.Alt, "Alt"), (chord.Shift, "Shift") }
             .Where(m => m.Item1).Select(m => m.Item2 + " + ")) + (chord.Code == 0 ? "…" : KeyName(chord.Code));
 
+    private static JsonObject Combo(Shortcut chord) => new()
+    {
+        ["win"] = chord.Win, ["ctrl"] = chord.Ctrl, ["alt"] = chord.Alt,
+        ["shift"] = chord.Shift, ["code"] = chord.Code, ["key"] = ""
+    };
+
+    // Older settings only stored whether the two side buttons were swapped.
+    private JsonNode CurrentCombo(string key) => Value(key) ?? Combo(key switch
+    {
+        "gestureTrigger" => new(false, false, false, false, Value("swapSideButtons")?.GetValue<bool>() == true ? 6 : 5),
+        "dragTrigger" => new(false, false, false, false, Value("swapSideButtons")?.GetValue<bool>() == true ? 5 : 6),
+        _ => Shortcuts[key]
+    });
+
+    private string CurrentKey(string key) => DisplayKey(CurrentCombo(key));
+
     private void Shortcut(StackPanel group, string key, string label)
     {
-        string current = Value(key) is { } value ? DisplayKey(value) : Shortcuts[key];
+        bool trigger = Triggers.Contains(key);
         var box = new Button { Width = 218 };
-        ToolTipService.SetToolTip(box, "点击后直接按下组合键，Esc 取消");
+        ToolTipService.SetToolTip(box, trigger ? "点击后按下鼠标侧键、中键或键盘按键，Esc 取消" : "点击后直接按下组合键，Esc 取消");
         void Show()
         {
+            string current = CurrentKey(key);
             box.Content = current;
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, $"{label}，{current}");
         }
         void Commit(Shortcut chord)
         {
-            var combo = new JsonObject
-            {
-                ["win"] = chord.Win, ["ctrl"] = chord.Ctrl, ["alt"] = chord.Alt,
-                ["shift"] = chord.Shift, ["code"] = chord.Code, ["key"] = ""
-            };
+            var combo = Combo(chord);
             var proposed = DisplayKey(combo);
-            if (proposed == current) { Feedback.Text = "快捷键未更改。"; return; }
-            foreach (var (other, fallback) in Shortcuts)
+            var note = trigger && _recorder.HeldMilliseconds < 20
+                ? $"{proposed} 按下后立即松开，可能无法按住移动。请在鼠标驱动中关闭宏或连发，或换一个键。" : null;
+            if (proposed == CurrentKey(key)) { Feedback.Text = note ?? "按键未更改。"; return; }
+            foreach (var other in Shortcuts.Keys.Concat(Triggers))
             {
-                if (key == other || proposed != (Value(other) is { } saved ? DisplayKey(saved) : fallback)) continue;
-                Feedback.Text = $"{proposed} 已用于另一项分区操作，请换一个组合键。";
-                return;
+                if (key == other || proposed != CurrentKey(other)) continue;
+                if (!trigger || !Triggers.Contains(other))
+                {
+                    Feedback.Text = $"{proposed} 已用于另一项分区操作，请换一个按键。";
+                    return;
+                }
+                // Choosing the other gesture's trigger exchanges the two.
+                _zoneRoot["properties"]![SettingName(other)] = new JsonObject { ["value"] = CurrentCombo(key).DeepClone() };
+                note ??= "已互换两个触发键。";
+                break;
             }
             Change(key, combo);
-            current = Value(key) is { } stored ? DisplayKey(stored) : Shortcuts[key];
-            Show();
+            foreach (var refresh in _keyViews) refresh();
+            if (note != null && proposed == CurrentKey(key)) Feedback.Text = note;
         }
         box.Click += (_, _) =>
         {
             if (_recorder.Active) { _recorder.Stop(); return; }
-            bool started = _recorder.Start(
+            bool started = _recorder.Start(trigger,
                 chord => box.Content = DisplayPartial(chord),
-                () => Feedback.Text = "请同时按住 Win、Ctrl 或 Alt。Shift 只能单独搭配功能键。",
+                () => Feedback.Text = trigger
+                    ? "这个键平时要用来打字或操作，请同时按住 Win、Ctrl 或 Alt，或改用鼠标侧键、中键、F1–F24。"
+                    : "请同时按住 Win、Ctrl 或 Alt。Shift 只能单独搭配功能键。",
                 chord =>
                 {
                     Show();
@@ -216,19 +242,23 @@ public sealed partial class VoiceSettingsWindow
                     // Save outside the low-level hook callback.
                     if (chord is { } accepted) DispatcherQueue.TryEnqueue(() => Commit(accepted));
                 });
-            if (!started) { Feedback.Text = "无法开始录入快捷键，请重试。"; return; }
-            box.Content = "请按下组合键…";
-            Feedback.Text = "直接按下组合键，松开后保存。按 Esc 取消。";
+            if (!started) { Feedback.Text = "无法开始录入按键，请重试。"; return; }
+            box.Content = trigger ? "请按下触发键…" : "请按下组合键…";
+            Feedback.Text = trigger ? "按一下要使用的鼠标键或键盘按键，松开后保存。按 Esc 取消。"
+                : "直接按下组合键，松开后保存。按 Esc 取消。";
         };
         box.LostFocus += (_, _) => _recorder.Stop();
         Row(group, label, box);
+        _keyViews.Add(Show);
         Show();
     }
 
-    private static readonly System.Collections.Generic.Dictionary<string, string> Shortcuts = new()
+    private readonly System.Collections.Generic.List<Action> _keyViews = new();
+    private static readonly string[] Triggers = ["gestureTrigger", "dragTrigger"];
+    private static readonly System.Collections.Generic.Dictionary<string, Shortcut> Shortcuts = new()
     {
-        ["nextTab_hotkey"] = "Win + PgDn", ["prevTab_hotkey"] = "Win + PgUp",
-        ["editor_hotkey"] = "Win + Shift + \u0060", ["monitorRotation_hotkey"] = "Alt + X"
+        ["nextTab_hotkey"] = new(true, false, false, false, 34), ["prevTab_hotkey"] = new(true, false, false, false, 33),
+        ["editor_hotkey"] = new(true, false, false, true, 192), ["monitorRotation_hotkey"] = new(false, false, true, false, 88)
     };
 
     private void LoadZones()
@@ -236,23 +266,19 @@ public sealed partial class VoiceSettingsWindow
         _recorder.Stop();
         RefreshZones();
         ZoneOptions.Children.Clear();
+        _keyViews.Clear();
         try
         {
             _zoneRoot = FancyZonesHost.Read();
-            var mouse = Group("鼠标侧键与分区", true);
+            var mouse = Group("按住触发键移动鼠标", true);
             var tip = new TextBlock { TextWrapping = TextWrapping.Wrap };
             mouse.Children.Add(tip);
-            void DescribeButtons()
-            {
-                bool swap = Value("swapSideButtons")?.GetValue<bool>() ?? false;
-                var gesture = swap ? "前进" : "后退";
-                var dragButton = swap ? "后退" : "前进";
-                tip.Text = $"按住{gesture}键向目标方向划动，将焦点窗口送入所在屏幕的分区。按住{dragButton}键可从窗口内任意位置拖动，支持跨屏。\n松开侧键确认，Esc 取消。轻点保留原功能。";
-            }
-            DescribeButtons();
+            _keyViews.Add(() => tip.Text = $"按住 {CurrentKey("gestureTrigger")} 向目标方向划动，将焦点窗口送入所在屏幕的分区。按住 {CurrentKey("dragTrigger")} 可从窗口内任意位置拖动，支持跨屏。\n松开触发键确认，Esc 取消。轻点保留按键原功能。");
+            _keyViews[0]();
             Switch(mouse, "sideGestures", "方向手势 · 按当前布局选择分区", true);
+            Shortcut(mouse, "gestureTrigger", "方向手势触发键");
             Switch(mouse, "sideDrag", "自由拖动 · 按鼠标位置选择分区", true);
-            Switch(mouse, "swapSideButtons", "互换前进键与后退键", changed: DescribeButtons);
+            Shortcut(mouse, "dragTrigger", "自由拖动触发键");
             Number(mouse, "sideThreshold", "触发距离（像素）", 32, 8, 200);
 
             var keys = Group("窗口切换与快捷键", true);

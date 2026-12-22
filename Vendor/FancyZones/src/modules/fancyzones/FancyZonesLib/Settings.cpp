@@ -19,6 +19,8 @@ namespace NonLocalizable
     const wchar_t SideGesturesID[] = L"fancyzones_sideGestures";
     const wchar_t SideDragID[] = L"fancyzones_sideDrag";
     const wchar_t SwapSideButtonsID[] = L"fancyzones_swapSideButtons";
+    const wchar_t GestureTriggerID[] = L"fancyzones_gestureTrigger";
+    const wchar_t DragTriggerID[] = L"fancyzones_dragTrigger";
     const wchar_t SideThresholdID[] = L"fancyzones_sideThreshold";
     const wchar_t MouseSwitchID[] = L"fancyzones_mouseSwitch";
     const wchar_t MouseMiddleClickSpanningMultipleZonesID[] = L"fancyzones_mouseMiddleClickSpanningMultipleZones";
@@ -123,7 +125,18 @@ void FancyZonesSettings::LoadSettings()
         SetBoolFlag(values, NonLocalizable::ShiftDragID, SettingId::ShiftDrag, m_settings.shiftDrag);
         m_settings.sideGestures = values.get_bool_value(NonLocalizable::SideGesturesID).value_or(true);
         m_settings.sideDrag = values.get_bool_value(NonLocalizable::SideDragID).value_or(true);
-        m_settings.swapSideButtons = values.get_bool_value(NonLocalizable::SwapSideButtonsID).value_or(false);
+        // Settings saved before triggers were configurable only have the swap flag.
+        const bool swapSideButtons = values.get_bool_value(NonLocalizable::SwapSideButtonsID).value_or(false);
+        const auto readTrigger = [&](const wchar_t* id, uint32_t fallback) -> GestureTrigger {
+            if (const auto val = values.get_json(id))
+            {
+                const auto hotkey = PowerToysSettings::HotkeyObject::from_json(*val);
+                return { hotkey.get_code(), hotkey.win_pressed(), hotkey.ctrl_pressed(), hotkey.alt_pressed(), hotkey.shift_pressed() };
+            }
+            return { fallback };
+        };
+        m_settings.gestureTrigger = readTrigger(NonLocalizable::GestureTriggerID, swapSideButtons ? VK_XBUTTON2 : VK_XBUTTON1);
+        m_settings.dragTrigger = readTrigger(NonLocalizable::DragTriggerID, swapSideButtons ? VK_XBUTTON1 : VK_XBUTTON2);
         m_settings.sideThreshold = std::clamp(values.get_int_value(NonLocalizable::SideThresholdID).value_or(32), 8, 200);
         SetBoolFlag(values, NonLocalizable::MouseSwitchID, SettingId::MouseSwitch, m_settings.mouseSwitch);
         SetBoolFlag(values, NonLocalizable::MouseMiddleClickSpanningMultipleZonesID, SettingId::MouseMiddleClickSpanningMultipleZones, m_settings.mouseMiddleClickSpanningMultipleZones);

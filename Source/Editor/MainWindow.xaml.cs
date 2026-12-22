@@ -53,7 +53,7 @@ public sealed partial class MainWindow : Window
             p.PreferredMinimumHeight = (int)(MinHeight * scale);
         }
         AppWindow.Resize(new SizeInt32((int)(420 * scale), (int)(320 * scale)));
-        SetTopmost(true);
+        ApplyTopmost();
 
         // Keep the pin button left of the system min/max/close buttons.
         AppTitleBar.Loaded += (_, _) => UpdateTitleBarInset();
@@ -94,10 +94,14 @@ public sealed partial class MainWindow : Window
         };
     }
 
-    private void SetTopmost(bool on)
+    private bool _settingsActive;
+
+    // The pin button is the only source of truth. The editor steps behind the
+    // settings window only while that window has focus.
+    private void ApplyTopmost()
     {
         if (AppWindow.Presenter is OverlappedPresenter p)
-            p.IsAlwaysOnTop = on;
+            p.IsAlwaysOnTop = PinButton.IsChecked == true && !_settingsActive;
     }
 
     private void UpdateTitleBarInset()
@@ -109,7 +113,7 @@ public sealed partial class MainWindow : Window
 
     private void PinButton_Click(object sender, RoutedEventArgs e)
     {
-        SetTopmost(PinButton.IsChecked == true);
+        ApplyTopmost();
         _windowDirty = true;
         Save();
     }
@@ -183,6 +187,7 @@ public sealed partial class MainWindow : Window
         _pasteAllowed = false;
         _paste.Cancel();
         PinButton.IsChecked = config.Pinned;
+        ApplyTopmost();
         OpacitySlider.Value = config.Opacity;
         _windowDirty = false;
         _cloud.Refresh();
@@ -201,7 +206,7 @@ public sealed partial class MainWindow : Window
             }
             var config = PortableConfig.Load();
             PinButton.IsChecked = config.Pinned;
-            SetTopmost(config.Pinned);
+            ApplyTopmost();
             OpacitySlider.Value = config.Opacity;
             _windowDirty = false;
         }

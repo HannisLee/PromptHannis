@@ -12,13 +12,19 @@ namespace PromptHannis;
 public sealed partial class VoiceSettingsWindow
 {
     private FancyZonesHost Zones => _owner.Zones;
+    private readonly ShortcutRecorder _recorder = new();
     private bool _syncingZones;
     private JsonObject _zoneRoot = new();
 
     private void ConfigureZones()
     {
         Zones.Changed += RefreshZones;
-        Closed += (_, _) => Zones.Changed -= RefreshZones;
+        Closed += (_, _) => { Zones.Changed -= RefreshZones; _recorder.Stop(); };
+        Activated += (_, args) =>
+        {
+            if (args.WindowActivationState == WindowActivationState.Deactivated) _recorder.Stop();
+            else if (ZonesPage.Visibility == Visibility.Visible) RefreshZones();
+        };
         ZoneSwitch.Toggled += async (_, _) =>
         {
             if (_syncingZones) return;
@@ -62,6 +68,7 @@ public sealed partial class VoiceSettingsWindow
         ZoneStatus.Text = Zones.Error ?? (Zones.Running ? "引擎正在运行。下方设置会自动保存。" :
             "启用后随 PromptHannis 运行。请先关闭 PowerToys 中的 FancyZones。");
         ZoneEditor.IsEnabled = Zones.Running;
+        BlankZones.IsOpen = Zones.Running && Zones.BlankLayout;
         ImportZonesRow.Visibility = Zones.CanImport ? Visibility.Visible : Visibility.Collapsed;
         ImportZones.IsEnabled = !Zones.Running && !Zones.Enabled && !Zones.Busy;
         ImportZones.Content = ImportZones.IsEnabled ? "从 PowerToys 导入" : "关闭引擎后可导入";
@@ -154,6 +161,8 @@ public sealed partial class VoiceSettingsWindow
     {
         >= 48 and <= 57 or >= 65 and <= 90 => ((char)code).ToString(),
         192 => "\u0060", 33 => "PgUp", 34 => "PgDn",
+        186 => ";", 187 => "=", 188 => ",", 189 => "-", 190 => ".", 191 => "/",
+        219 => "[", 220 => "\\", 221 => "]", 222 => "'",
         _ => ((VirtualKey)code).ToString()
     };
 
@@ -161,45 +170,59 @@ public sealed partial class VoiceSettingsWindow
         new[] { "Win", "Ctrl", "Alt", "Shift" }.Where(m => combo[m.ToLowerInvariant()]?.GetValue<bool>() == true)
             .Append(KeyName(combo["code"]!.GetValue<int>())));
 
+    private static string DisplayPartial(Shortcut chord) => string.Concat(
+        new[] { (chord.Win, "Win"), (chord.Ctrl, "Ctrl"), (chord.Alt, "Alt"), (chord.Shift, "Shift") }
+            .Where(m => m.Item1).Select(m => m.Item2 + " + ")) + (chord.Code == 0 ? "…" : KeyName(chord.Code));
+
     private void Shortcut(StackPanel group, string key, string label)
     {
         string current = Value(key) is { } value ? DisplayKey(value) : Shortcuts[key];
-        var box = new TextBox { Text = current, Width = 218 };
-        ToolTipService.SetToolTip(box, "输入组合键名称，例如 Alt + W，移开焦点后保存");
-        box.LostFocus += (_, _) =>
+        var box = new Button { Width = 218 };
+        ToolTipService.SetToolTip(box, "点击后直接按下组合键，Esc 取消");
+        void Show()
         {
-            if (box.Text == current) return;
-            var parts = box.Text.ToUpperInvariant().Split('+', StringSplitOptions.TrimEntries);
-            var mods = parts[..^1];
-            var last = parts[^1];
-            int code = Enumerable.Range(1, 254).FirstOrDefault(n =>
-                (n == 192 || Enum.IsDefined((VirtualKey)n)) && KeyName(n).Equals(last, StringComparison.OrdinalIgnoreCase));
-            if (code == 0 || code is <= 6 or 16 or 17 or 18 or 91 or 92 or (>= 160 and <= 165)
-                || mods.Length == 0 || mods.Distinct().Count() != mods.Length
-                || mods.Any(m => m is not ("WIN" or "CTRL" or "ALT" or "SHIFT")))
-            {
-                box.Text = current;
-                Feedback.Text = "快捷键格式无效，请输入如 Alt + W 的组合。";
-                return;
-            }
+            box.Content = current;
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, $"{label}，{current}");
+        }
+        void Commit(Shortcut chord)
+        {
             var combo = new JsonObject
             {
-                ["win"] = mods.Contains("WIN"), ["ctrl"] = mods.Contains("CTRL"), ["alt"] = mods.Contains("ALT"),
-                ["shift"] = mods.Contains("SHIFT"), ["code"] = code, ["key"] = ""
+                ["win"] = chord.Win, ["ctrl"] = chord.Ctrl, ["alt"] = chord.Alt,
+                ["shift"] = chord.Shift, ["code"] = chord.Code, ["key"] = ""
             };
             var proposed = DisplayKey(combo);
+            if (proposed == current) { Feedback.Text = "快捷键未更改。"; return; }
             foreach (var (other, fallback) in Shortcuts)
             {
-                if (key == other) continue;
-                if (proposed != (Value(other) is { } saved ? DisplayKey(saved) : fallback)) continue;
-                box.Text = current;
-                Feedback.Text = "该组合键已用于另一项分区操作，请更换快捷键。";
+                if (key == other || proposed != (Value(other) is { } saved ? DisplayKey(saved) : fallback)) continue;
+                Feedback.Text = $"{proposed} 已用于另一项分区操作，请换一个组合键。";
                 return;
             }
-            current = box.Text = proposed;
             Change(key, combo);
+            current = Value(key) is { } stored ? DisplayKey(stored) : Shortcuts[key];
+            Show();
+        }
+        box.Click += (_, _) =>
+        {
+            if (_recorder.Active) { _recorder.Stop(); return; }
+            bool started = _recorder.Start(
+                chord => box.Content = DisplayPartial(chord),
+                () => Feedback.Text = "请同时按住 Win、Ctrl 或 Alt。Shift 只能单独搭配功能键。",
+                chord =>
+                {
+                    Show();
+                    Feedback.Text = "";
+                    // Save outside the low-level hook callback.
+                    if (chord is { } accepted) DispatcherQueue.TryEnqueue(() => Commit(accepted));
+                });
+            if (!started) { Feedback.Text = "无法开始录入快捷键，请重试。"; return; }
+            box.Content = "请按下组合键…";
+            Feedback.Text = "直接按下组合键，松开后保存。按 Esc 取消。";
         };
+        box.LostFocus += (_, _) => _recorder.Stop();
         Row(group, label, box);
+        Show();
     }
 
     private static readonly System.Collections.Generic.Dictionary<string, string> Shortcuts = new()
@@ -210,6 +233,7 @@ public sealed partial class VoiceSettingsWindow
 
     private void LoadZones()
     {
+        _recorder.Stop();
         RefreshZones();
         ZoneOptions.Children.Clear();
         try

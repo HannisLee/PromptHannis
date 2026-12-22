@@ -61,6 +61,8 @@
                                 <ToggleSwitch x:Name="ZoneSwitch" Grid.Column="1" OnContent="开" OffContent="关" MinWidth="86"/>
                             </Grid>
                         </StackPanel>
+                        <InfoBar x:Name="BlankZones" Severity="Warning" IsClosable="False" Title="当前布局没有分区"
+                                 Message="Shift 拖动和侧键划动暂时无法贴靠。请启动布局编辑器，单击一个布局将它应用到这台显示器。新建的布局也需要单击一次才会生效。"/>
                         <StackPanel Style="{StaticResource Card}">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="18">
                                 <Grid Width="104" Height="64" ColumnDefinitions="*,2*,*" ColumnSpacing="3" Padding="4"

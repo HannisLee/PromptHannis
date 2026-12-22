@@ -12,10 +12,10 @@ Windows 桌面提示词编辑器。支持置顶、透明度调节、实时听写
 
 在「设置 → FancyZones」中可以先从 PowerToys 导入布局、快捷键和应用分区历史，再打开「启用 FancyZones」。默认关闭。引擎与微软原版共用单实例锁，请先关闭原有的 FancyZones。无需安装或启动 PowerToys。关闭设置页后仍可使用分区，关闭模块或退出 PromptHannis 会停止引擎。
 
-- 单击「启动布局编辑器」创建网格或画布布局。默认按住 Shift 拖动窗口进入分区。
+- 单击「启动布局编辑器」创建网格或画布布局，再单击该布局将它应用到显示器。当前为空白布局时，设置页会提示无法贴靠。默认按住 Shift 拖动窗口进入分区。
 - **按住鼠标后退键划动**，预览并松手，将焦点窗口送入该窗口所在屏幕的实际分区。八个方向对应工作区四角和四边中点，优先选择离目标点最近的分区。若左侧是一个完整分区，左上、左、左下都进入它。竖屏使用上下布局时，向上或向下分别进入上区或下区。
 - **按住鼠标前进键拖动**，可从窗口内部任意位置抓取窗口并跨屏拖动。松手时按指针位置吸附，落在分区外则保持自由位置。按 Esc 取消。轻点侧键保留前进、后退操作。两种模式默认开启，可在「鼠标侧键与分区」中单独关闭、互换按键或调整触发距离（默认 32 像素）。鼠标驱动需将侧键设为标准 XButton1 / XButton2。
-- 同一区域内的窗口可用 Win + PgDn 和 Win + PgUp 前后切换，导入后以页面显示的组合键为准。快捷键框接受 `Alt + W` 这样的文本，移开焦点后保存。
+- 同一区域内的窗口可用 Win + PgDn 和 Win + PgUp 前后切换，导入后以页面显示的组合键为准。修改快捷键时单击按钮，直接按下组合键，松开后保存，按 Esc 取消。
 - 配置位于 `%LOCALAPPDATA%\PromptHannis\FancyZones`，启用状态记录在上级目录的 `zones.enabled`。重新导入会将现有目录备份为 `zones-import-*.backup`，不回写微软的配置。这些数据独立于常规页的 TOML 导入导出。
 - 需要管理以管理员身份运行的窗口时，Windows 的权限隔离可能限制普通权限进程对它们的操作。
 
@@ -63,6 +63,7 @@ dotnet build PromptHannis.csproj -c Release -p:Platform=x64 -r win-x64
 .\tools\test-sync.ps1
 .\tools\test-config.ps1
 .\tools\test-zones.ps1
+.\tools\test-shortcut.ps1
 g++ -std=c++17 tools/test-gesture-target.cpp -o "$env:TEMP\test-gesture-target.exe"
 & "$env:TEMP\test-gesture-target.exe"
 ```

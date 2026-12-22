@@ -71,7 +71,7 @@ public sealed partial class VoiceSettingsWindow : Window
             ? "关闭后不会自动粘贴，自动复制设置保持不变。"
             : ClipboardMode.SelectedIndex == 0
                 ? "请在下方「语音转写」中开启自动复制，自动粘贴才能生效。"
-                : "转写自动复制后，点击其他应用的输入框粘贴一次。按 Esc 取消。";
+                : "转写自动复制后，在其他应用的输入位置双击，粘贴一次。按 Esc 取消。";
     }
 
     private void ReadStartup()

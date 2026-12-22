@@ -171,7 +171,7 @@ public sealed partial class MainWindow
         finally { _files.Release(); }
     }
 
-    private readonly ClickPaste _paste = new();
+    private readonly DoubleClickPaste _paste = new();
     private bool _pasteAllowed;
     private int _copyVersion;
     private uint _autoCopySeq;

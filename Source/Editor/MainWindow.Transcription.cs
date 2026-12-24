@@ -101,15 +101,18 @@ public sealed partial class MainWindow
         finally { if (temp != null) File.Delete(temp); }
     }
 
-    private async Task<string> Prepare(VoiceOptions options, string[] clips)
+    private async Task<string> Prepare(VoiceOptions options, string[] clips, VoiceLog log)
     {
+        log.Add($"full start clips={clips.Length}");
+        var timer = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             string text = await FullText(options, clips, _lifetime.Token);
+            log.Add($"full elapsedMs={timer.ElapsedMilliseconds} chars={text.Length}");
             SaveHistory(clips[^1], "完整转写", text);
             return text;
         }
-        catch { return ""; }
+        catch (Exception ex) { log.Error($"full elapsedMs={timer.ElapsedMilliseconds}", ex); return ""; }
     }
 
     private async Task ApplyPrepared(VoiceOptions options, Task<string> prepared, VoiceEntry expected,

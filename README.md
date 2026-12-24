@@ -68,3 +68,9 @@ g++ -std=c++17 tools/test-gesture-target.cpp -o "$env:TEMP\test-gesture-target.e
 ```
 
 测试脚本使用临时目录、临时注册表项和模拟数据。确认没有录音正在进行后，可运行 `.\tools\restart.ps1` 重新构建并启动本工作区的 Release 版本。
+
+## 录音诊断
+
+右键托盘图标，选择「打开录音日志目录」。当前日志为 `%LOCALAPPDATA%\PromptHannis\Logs\voice.log`，达到 2 MiB 后轮换，保留最近 4 份归档（.1 最新）。同一次录音共用一串 12 位编号，时间后的 +ms 表示从开始操作起经过的毫秒数。
+
+排查时先看 audio 的 voicedFrames（每两秒内超过语音阈值的帧数），再看 preview 的耗时和返回字数、commit 的排队时间和 display 的显示字数。分句或停止时取消未完成的预览属于正常行为。full 表示停止后的完整转写。日志只保存在本机，不写入音频、转写正文、服务地址或密钥。

@@ -152,12 +152,15 @@ public sealed partial class MainWindow
         _paste.Cancel();
         _copyVersion++;
         VoiceOptions options;
+        var log = new VoiceLog();
         try { options = VoiceOptions.Load(); }
-        catch { Status("请重新保存语音设置"); return; }
+        catch (Exception ex) { log.Error("config", ex); Status("请重新保存语音设置"); return; }
         try
         {
+            log.Add($"start enabled={options.Enabled} new={clearFirst}");
             if (Microphones.Resolve(options.InputDevice) is not int number)
             {
+                log.Add("device unavailable");
                 Status("麦克风未连接，请在设置中切换");
                 return;
             }
@@ -184,7 +187,8 @@ public sealed partial class MainWindow
                             writer = new WaveFileWriter(path, mic.WaveFormat);
                             _linked = null;
                             BeginBatch(options, path);
-                            if (options.Enabled) dictation = new Dictation(options, ShowPreview, Status);
+                            log.Add("buffer ready");
+                            if (options.Enabled) dictation = new Dictation(options, ShowPreview, Status, log);
                             foreach (var buffered in pending.Drain()) WriteFrame(buffered);
                         }
                         else WriteFrame(frame);
@@ -195,12 +199,14 @@ public sealed partial class MainWindow
                             dictation?.Feed(data);
                         }
                     }
-                    catch { writeError = true; StopVoice(); }
+                    catch (Exception ex) { log.Error("frame", ex); writeError = true; StopVoice(); }
                 });
             };
             mic.RecordingStopped += (_, args) => queue.TryEnqueue(() =>
             {
-                if (_mic == mic) FinishVoice(writer, dictation, writeError || args.Exception != null);
+                log.Add($"stopped buffered={writer != null}");
+                if (args.Exception != null) log.Error("capture", args.Exception);
+                if (_mic == mic) FinishVoice(writer, dictation, writeError || args.Exception != null, log);
             });
             mic.StartRecording();
             if (clearFirst) ClearDraft();
@@ -228,8 +234,9 @@ public sealed partial class MainWindow
                 ToolTipService.SetToolTip(Mic, "停止并保存");
             }
         }
-        catch
+        catch (Exception ex)
         {
+            log.Error("start", ex);
             _mic?.Dispose();
             _mic = null;
             Status("录音失败，请检查麦克风权限和目录");
@@ -258,7 +265,7 @@ public sealed partial class MainWindow
         _mic.StopRecording();
     }
 
-    private async void FinishVoice(WaveFileWriter? writer, Dictation? dictation, bool interrupted)
+    private async void FinishVoice(WaveFileWriter? writer, Dictation? dictation, bool interrupted, VoiceLog log)
     {
         Mic.IsEnabled = NewMic.IsEnabled = false;
         Func<Task>? pendingApply = null;
@@ -278,7 +285,7 @@ public sealed partial class MainWindow
             {
                 var clips = _clips.ToArray();
                 string stem = clips[^1];
-                var prepared = Prepare(options, clips);
+                var prepared = Prepare(options, clips, log);
                 _prepared = prepared;
                 var (text, incomplete) = await dictation.Finish();
                 entry = _prefix[_batchStart..] + (text.Length > 0 ? text : entry);
@@ -303,7 +310,7 @@ public sealed partial class MainWindow
             else WriteTranscript(VoiceEntry.Prefix(Editor.Text), entry);
             if (interrupted) Status("录音中断，请检查文件");
         }
-        catch { Status("保存或转写失败，请检查录音"); }
+        catch (Exception ex) { log.Error("finish", ex); Status("保存或转写失败，请检查录音"); }
         finally
         {
             _mic = null;

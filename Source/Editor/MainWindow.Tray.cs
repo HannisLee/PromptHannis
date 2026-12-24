@@ -74,12 +74,22 @@ public sealed partial class MainWindow
         {
             AppendMenu(menu, 0, 1, "打开 PromptHannis");
             AppendMenu(menu, 0, 2, "设置");
+            AppendMenu(menu, 0, 4, "打开录音日志目录");
             AppendMenu(menu, 0x800, 0, null);
             AppendMenu(menu, _mic == null ? 0u : 1u, 3, "退出");
             SetForegroundWindow(_hwnd);
             uint command = TrackPopupMenu(menu, 0x102, point.X, point.Y, 0, _hwnd, 0);
             if (command == 1) RestoreFromTray();
             if (command == 2) { RestoreFromTray(); ShowSettings(); }
+            if (command == 4)
+            {
+                try
+                {
+                    System.IO.Directory.CreateDirectory(VoiceLog.Folder);
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(VoiceLog.Folder) { UseShellExecute = true });
+                }
+                catch { RestoreFromTray(); Status("无法打开录音日志目录"); }
+            }
             if (command == 3 && _mic == null) Close();
         }
         finally { DestroyMenu(menu); }

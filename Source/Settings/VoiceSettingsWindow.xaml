@@ -44,12 +44,43 @@
                             <FontIcon Glyph="&#xE80A;" FontSize="16"/><TextBlock Text="FancyZones"/>
                         </StackPanel>
                     </ListViewItem>
+                    <ListViewItem>
+                        <StackPanel Orientation="Horizontal" Spacing="14">
+                            <FontIcon Glyph="&#xE721;" FontSize="16"/><TextBlock Text="文件搜索"/>
+                        </StackPanel>
+                    </ListViewItem>
                 </ListView>
             </StackPanel>
             <Border Grid.Column="1" Background="{ThemeResource LayerFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1,1,0,0" CornerRadius="10,0,0,0">
             <Grid RowDefinitions="Auto,Auto,*,Auto" MaxWidth="1120">
                 <TextBlock x:Name="PageTitle" Text="常规" Margin="28,20,28,16" Style="{StaticResource TitleTextBlockStyle}"/>
+                <Grid x:Name="FilesPage" Grid.Row="2" Visibility="Collapsed" Margin="28,4,28,18"
+                      RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBox x:Name="FileQuery" PlaceholderText="搜索文件名或路径，空格分隔关键词"
+                                 TextChanged="FileQuery_Changed" KeyDown="FileQuery_KeyDown"/>
+                        <Button Grid.Column="1" Content="重建索引" Click="Reindex_Click"/>
+                    </Grid>
+                    <TextBlock Grid.Row="1" x:Name="FileStatus" Style="{StaticResource Hint}"/>
+                    <ListView Grid.Row="2" x:Name="FileResults" DoubleTapped="FileResults_DoubleTapped"
+                              KeyDown="FileQuery_KeyDown" SelectionChanged="FileSelection_Changed">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,6" Spacing="2">
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Folder}" FontSize="12" Opacity="0.7"
+                                               ToolTipService.ToolTip="{Binding FullPath}" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8" Visibility="Collapsed" x:Name="FileActions">
+                        <Button Content="打开" Click="OpenFile_Click" Style="{StaticResource AccentButtonStyle}"/>
+                        <Button Content="定位文件" Click="LocateFile_Click"/>
+                        <Button Content="复制路径" Click="CopyPath_Click"/>
+                    </StackPanel>
+                </Grid>
                 <ScrollViewer x:Name="ZonesPage" Grid.Row="2" Visibility="Collapsed">
                     <StackPanel Margin="28,4,28,28" Spacing="10">
                         <StackPanel Style="{StaticResource Card}">

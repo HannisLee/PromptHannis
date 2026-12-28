@@ -23,6 +23,8 @@ public sealed partial class VoiceSettingsWindow : Window
         Closed += (_, _) =>
         {
             _active = false;
+            _indexStop?.Cancel();
+            _queryStop?.Cancel();
             StopPreview();
             _cloud.Changed -= OnHistoryChanged;
         };
@@ -45,12 +47,20 @@ public sealed partial class VoiceSettingsWindow : Window
             Feedback.Text = "";
             bool history = Tabs.SelectedIndex == 1;
             bool zones = Tabs.SelectedIndex == 2;
-            PageTitle.Text = zones ? "FancyZones" : history ? "提示词历史" : "常规";
-            Scroller.Visibility = history || zones ? Visibility.Collapsed : Visibility.Visible;
+            bool files = Tabs.SelectedIndex == 3;
+            FilesPage.Visibility = files ? Visibility.Visible : Visibility.Collapsed;
+            SettingsFooter.Visibility = files ? Visibility.Collapsed : Visibility.Visible;
+            PageTitle.Text = files ? "文件搜索" : zones ? "FancyZones" : history ? "提示词历史" : "常规";
+            Scroller.Visibility = files || history || zones ? Visibility.Collapsed : Visibility.Visible;
             HistoryPage.Visibility = history ? Visibility.Visible : Visibility.Collapsed;
             ZonesPage.Visibility = zones ? Visibility.Visible : Visibility.Collapsed;
             SaveSettings.Visibility = zones || history ? Visibility.Collapsed : Visibility.Visible;
-            if (zones) { LoadZones(); ZonesPage.ChangeView(null, 0, null, true); }
+            if (files)
+            {
+                FileQuery.Focus(FocusState.Programmatic);
+                if (_indexStop == null) StartIndex();
+            }
+            else if (zones) { LoadZones(); ZonesPage.ChangeView(null, 0, null, true); }
             else if (history) { FilterHistory(); _cloud.Refresh(); }
             else { ReadStartup(); RefreshStorage(); }
             UpdatePreview();

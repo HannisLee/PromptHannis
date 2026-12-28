@@ -45,6 +45,15 @@ File.WriteAllText(Path.Combine(source, "editor-parameters.json"), "{}");
 Check(host.CanImport && !host.HasData && !host.Enabled);
 host.Import();
 Check(host.HasData && !File.Exists(Path.Combine(FancyZonesHost.Home,"FancyZones","editor-parameters.json")));
+Check(!host.BlankLayout);
+var zones = Path.Combine(FancyZonesHost.Home, "FancyZones");
+void Applied(string type) => File.WriteAllText(Path.Combine(zones, "applied-layouts.json"),
+    $$$"""{"applied-layouts":[{"device":{"virtual-desktop":"{A}"},"applied-layout":{"type":"{{{type}}}"}},{"device":{"virtual-desktop":"{B}"},"applied-layout":{"type":"blank"}}]}""");
+File.WriteAllText(Path.Combine(zones, "last-used-virtual-desktop.json"), """{"last-used-virtual-desktop":"{A}"}""");
+Applied("blank");
+Check(host.BlankLayout);
+Applied("custom");
+Check(!host.BlankLayout);
 var root = FancyZonesHost.Read();
 root["properties"]!["fancyzones_windowSwitching"]!["value"] = false;
 FancyZonesHost.Save(root);

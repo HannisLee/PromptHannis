@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GestureTrigger.h"
 #include "Zone.h"
 
 class WorkAreaConfiguration;
@@ -14,11 +15,15 @@ public:
     void Stop();
     void Update(WorkAreaConfiguration& areas);
     void Cancel(HWND destroyed = nullptr);
-    bool Active() const { return m_button != 0; }
+    bool Active() const { return m_trigger.code != 0; }
+    // Feeds the engine's keyboard hook. Returns true to swallow the event.
+    bool KeyEvent(const KBDLLHOOKSTRUCT& key, bool down);
 
 private:
     static LRESULT CALLBACK Hook(int code, WPARAM message, LPARAM data);
-    bool InputEvent(WPARAM message, const MSLLHOOKSTRUCT& mouse);
+    bool MouseEvent(WPARAM message, const MSLLHOOKSTRUCT& mouse);
+    bool Press(uint32_t code, POINT point);
+    void Move(POINT point, bool released);
     void QueueUpdate();
     void HidePreview(WorkAreaConfiguration& areas);
     void Finish(WorkAreaConfiguration& areas);
@@ -27,7 +32,8 @@ private:
     static inline SideButtonGestures* s_owner = nullptr;
     HWND m_receiver{};
     HHOOK m_hook{};
-    WORD m_button{};
+    GestureTrigger m_trigger;
+    bool m_extended{};
     HWND m_target{};
     HWND m_preview{};
     ZoneIndexSet m_highlight;

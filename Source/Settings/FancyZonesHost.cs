@@ -33,6 +33,25 @@ internal sealed class FancyZonesHost : IDisposable
     internal bool CanImport => Files.Any(name => File.Exists(Path.Combine(Source, name)));
     internal bool HasData => Files.Any(name => File.Exists(Path.Combine(Folder, name)));
     internal string? Error { get; private set; }
+
+    // A blank layout silently disables every way of snapping, so the settings page reports it.
+    internal bool BlankLayout
+    {
+        get
+        {
+            try
+            {
+                JsonNode? Load(string name) => JsonNode.Parse(File.ReadAllText(Path.Combine(Folder, name)));
+                var layouts = Load("applied-layouts.json")!["applied-layouts"]!.AsArray();
+                string? desktop = Load("last-used-virtual-desktop.json")?["last-used-virtual-desktop"]?.GetValue<string>();
+                return layouts.Any(item => item!["device"]!["virtual-desktop"]!.GetValue<string>() == desktop
+                    && item["applied-layout"]!["type"]!.GetValue<string>() == "blank");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException
+                or InvalidOperationException or NullReferenceException) { return false; }
+        }
+    }
+
     internal event Action? Changed;
 
     internal async Task EnableAsync(bool enable)

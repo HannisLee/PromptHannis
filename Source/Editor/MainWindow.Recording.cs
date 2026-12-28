@@ -132,11 +132,20 @@ public sealed partial class MainWindow
                 Status("配置读取失败，请重新保存");
             }
             _settings = new VoiceSettingsWindow(options, GetDpiForWindow(_hwnd) / 96.0, _cloud, this);
-            SetTopmost(false);
+            _settings.Activated += (sender, args) =>
+            {
+                bool active = args.WindowActivationState != WindowActivationState.Deactivated;
+                if (_settings == null || _settingsActive == active) return;
+                _settingsActive = active;
+                ApplyTopmost();
+                // Unpinning leaves the editor above other normal windows.
+                if (active) ((Window)sender).AppWindow.MoveInZOrderAtTop();
+            };
             _settings.Closed += (_, _) =>
             {
                 _settings = null;
-                SetTopmost(PinButton.IsChecked == true);
+                _settingsActive = false;
+                ApplyTopmost();
             };
         }
         if (_settings.AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized } presenter)

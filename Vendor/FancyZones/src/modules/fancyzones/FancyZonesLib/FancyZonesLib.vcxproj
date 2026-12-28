@@ -76,6 +76,7 @@
     <ClInclude Include="WindowMouseSnap.h" />
     <ClInclude Include="SideButtonGestures.h" />
     <ClInclude Include="GestureTarget.h" />
+    <ClInclude Include="GestureTrigger.h" />
     <ClInclude Include="FancyZonesWindowProperties.h" />
     <ClInclude Include="WindowUtils.h" />
     <ClInclude Include="Zone.h" />

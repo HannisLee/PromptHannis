@@ -5,6 +5,7 @@
 #include <common/SettingsAPI/settings_helpers.h>
 #include <common/SettingsAPI/settings_objects.h>
 
+#include <FancyZonesLib/GestureTrigger.h>
 #include <FancyZonesLib/ModuleConstants.h>
 #include <FancyZonesLib/SettingsConstants.h>
 
@@ -39,7 +40,8 @@ struct Settings
     bool shiftDrag = true;
     bool sideGestures = true;
     bool sideDrag = true;
-    bool swapSideButtons = false;
+    GestureTrigger gestureTrigger{ VK_XBUTTON1 };
+    GestureTrigger dragTrigger{ VK_XBUTTON2 };
     int sideThreshold = 32;
     bool mouseSwitch = false;
     bool mouseMiddleClickSpanningMultipleZones = false;

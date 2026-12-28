@@ -1,4 +1,5 @@
 #include "../Vendor/FancyZones/src/modules/fancyzones/FancyZonesLib/GestureTarget.h"
+#include "../Vendor/FancyZones/src/modules/fancyzones/FancyZonesLib/GestureTrigger.h"
 #include <cassert>
 #include <map>
 #include <iostream>
@@ -38,5 +39,10 @@ int main()
     const Layout canvas{{3, {80, 30, 850, 950}}, {7, {920, 200, 1080, 900}}, {6, {1150, 30, 1920, 950}}};
     assert(Select(canvas, 2000, 1000, 80, -80) == 6);
     assert(Select(canvas, 2000, 1000, -80, 80) == 3);
-    std::cout << "PASS thresholds, landscape, portrait, T layout, columns, canvas and empty layout\n";
+    const GestureTrigger back{5}, f13{0x7C}, chord{'X', false, true, true};
+    assert(back.Matches({5}) && back.Matches({5, false, true}) && !back.Matches({6}));
+    assert(f13.Matches({0x7C}) && !f13.Matches({0x7C, false, true}));
+    assert(chord.Matches({'X', false, true, true}) && !chord.Matches({'X', false, true}) && !chord.Matches({'X', true, true, true}));
+    assert(!GestureTrigger{}.Matches({}) && !(GestureTrigger{4, false, true}.Matches({4})));
+    std::cout << "PASS triggers, thresholds, landscape, portrait, T layout, columns, canvas and empty layout\n";
 }

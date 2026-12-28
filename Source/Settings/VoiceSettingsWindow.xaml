@@ -60,7 +60,7 @@
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                         <TextBox x:Name="FileQuery" PlaceholderText="搜索文件名或路径，空格分隔关键词"
                                  TextChanged="FileQuery_Changed" KeyDown="FileQuery_KeyDown"/>
-                        <Button Grid.Column="1" Content="重建索引" Click="Reindex_Click"/>
+                        <Button Grid.Column="1" x:Name="ReindexButton" Content="重建索引" Click="Reindex_Click"/>
                     </Grid>
                     <TextBlock Grid.Row="1" x:Name="FileStatus" Style="{StaticResource Hint}"/>
                     <ListView Grid.Row="2" x:Name="FileResults" DoubleTapped="FileResults_DoubleTapped"

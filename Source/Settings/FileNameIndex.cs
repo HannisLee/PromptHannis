@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-
+using System.IO.Compression;
 using System.Threading;
 
 namespace PromptHannis;
@@ -81,5 +81,47 @@ internal sealed class FileNameIndex
             }
         }
         return hits;
+    }
+
+    public void Save(string path, CancellationToken token)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        string temp = path + ".tmp";
+        using (var file = File.Create(temp))
+        using (var zip = new GZipStream(file, CompressionLevel.Fastest))
+        using (var writer = new BinaryWriter(zip))
+        {
+            writer.Write(Count);
+            writer.Write(_groups.Count);
+            foreach (var group in _groups)
+            {
+                token.ThrowIfCancellationRequested();
+                writer.Write(group.Folder);
+                writer.Write(group.Names);
+            }
+        }
+        token.ThrowIfCancellationRequested();
+        File.Move(temp, path, true);
+    }
+
+    public static FileNameIndex Load(string path, CancellationToken token)
+    {
+        using var file = File.OpenRead(path);
+        using var zip = new GZipStream(file, CompressionMode.Decompress);
+        using var reader = new BinaryReader(zip);
+        var index = new FileNameIndex();
+        int expected = reader.ReadInt32();
+        int groups = reader.ReadInt32();
+        for (int i = 0; i < groups; i++)
+        {
+            token.ThrowIfCancellationRequested();
+            string folder = reader.ReadString();
+            string names = reader.ReadString();
+            index._groups.Add((folder, names));
+            index.Count += names.AsSpan().Count('\0') + 1;
+        }
+        if (zip.ReadByte() != -1 || expected <= 0 || expected != index.Count)
+            throw new InvalidDataException();
+        return index;
     }
 }

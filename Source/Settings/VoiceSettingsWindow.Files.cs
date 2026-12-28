@@ -1,7 +1,6 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
@@ -14,37 +13,21 @@ namespace PromptHannis;
 
 public sealed partial class VoiceSettingsWindow
 {
-    private CancellationTokenSource? _indexStop, _queryStop;
-    private FileNameIndex _files = new();
-    private string _indexState = "";
+    private CancellationTokenSource? _queryStop;
 
-    private void Reindex_Click(object sender, RoutedEventArgs e) => StartIndex();
-
-    private async void StartIndex()
+    internal void ShowFiles()
     {
-        _indexStop?.Cancel();
-        _indexStop = new();
-        var token = _indexStop.Token;
-        var index = _files = new FileNameIndex();
-        FileResults.ItemsSource = null;
-        _indexState = "正在索引本机固定磁盘";
+        Tabs.SelectedIndex = 3;
+        FileQuery.Focus(FocusState.Programmatic);
+        FileQuery.SelectAll();
+    }
+
+    private void Reindex_Click(object sender, RoutedEventArgs e) => FileIndexService.Shared.Check(force: true);
+
+    private void IndexChanged()
+    {
+        ReindexButton.IsEnabled = !FileIndexService.Shared.Busy;
         SearchFiles();
-        try
-        {
-            var scan = Task.Run(() => index.Build(DriveInfo.GetDrives()
-                .Where(d => d.DriveType == DriveType.Fixed && d.IsReady).Select(d => d.Name), token), token);
-            while (await Task.WhenAny(scan, Task.Delay(2500, token)) != scan && !token.IsCancellationRequested)
-                SearchFiles();
-            await scan;
-            if (token.IsCancellationRequested) return;
-            _indexState = "本机固定磁盘 · 文件变动后请重建索引";
-            SearchFiles();
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            if (!token.IsCancellationRequested) { _indexState = ex.Message; SearchFiles(); }
-        }
     }
 
     private void FileQuery_Changed(object sender, TextChangedEventArgs e)
@@ -58,9 +41,9 @@ public sealed partial class VoiceSettingsWindow
         _queryStop?.Cancel();
         _queryStop = new();
         var token = _queryStop.Token;
-        var index = _files;
+        var index = FileIndexService.Shared.Index;
         var query = FileQuery.Text.Trim();
-        var status = $"{_indexState} · {index.Count:N0} 项";
+        var status = $"{FileIndexService.Shared.Status} · {index.Count:N0} 项";
         FileStatus.Text = status;
         if (query.Length == 0) { FileResults.ItemsSource = null; return; }
         try

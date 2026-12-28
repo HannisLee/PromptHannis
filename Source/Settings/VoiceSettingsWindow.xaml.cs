@@ -23,7 +23,7 @@ public sealed partial class VoiceSettingsWindow : Window
         Closed += (_, _) =>
         {
             _active = false;
-            _indexStop?.Cancel();
+            FileIndexService.Shared.Detach(IndexChanged);
             _queryStop?.Cancel();
             StopPreview();
             _cloud.Changed -= OnHistoryChanged;
@@ -37,7 +37,7 @@ public sealed partial class VoiceSettingsWindow : Window
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(Caption);
         AppWindow.TitleBar.PreferredHeightOption = Microsoft.UI.Windowing.TitleBarHeightOption.Tall;
-        AppWindow.IsShownInSwitchers = owner.AppWindow.IsShownInSwitchers;
+        AppWindow.IsShownInSwitchers = true;
         AppWindow.SetIcon(System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
         ConfigurePlacement(scale);
         ConfigureZones();
@@ -58,7 +58,7 @@ public sealed partial class VoiceSettingsWindow : Window
             if (files)
             {
                 FileQuery.Focus(FocusState.Programmatic);
-                if (_indexStop == null) StartIndex();
+                FileIndexService.Shared.Attach(IndexChanged);
             }
             else if (zones) { LoadZones(); ZonesPage.ChangeView(null, 0, null, true); }
             else if (history) { FilterHistory(); _cloud.Refresh(); }

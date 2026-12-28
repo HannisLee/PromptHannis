@@ -43,6 +43,12 @@ public sealed partial class MainWindow : Window
         string icon = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
         AppWindow.SetIcon(icon);
         InitializeTray(icon);
+        var indexTimer = DispatcherQueue.CreateTimer();
+        indexTimer.Interval = TimeSpan.FromMinutes(30);
+        indexTimer.Tick += (_, _) => FileIndexService.Shared.Check();
+        indexTimer.Start();
+        DispatcherQueue.TryEnqueue(() => FileIndexService.Shared.Check());
+        Closed += (_, _) => { indexTimer.Stop(); FileIndexService.Shared.Stop(); };
         new VoiceLog().Add($"app version={typeof(MainWindow).Assembly.GetName().Version}");
         Closed += (_, _) => VoiceLog.Close();
         if (Zones.Enabled) _ = Zones.EnableAsync(true);

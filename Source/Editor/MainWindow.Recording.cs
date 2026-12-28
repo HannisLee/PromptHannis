@@ -120,7 +120,7 @@ public sealed partial class MainWindow
 
     private void Settings_Click(object sender, RoutedEventArgs e) => ShowSettings();
 
-    private void ShowSettings()
+    private void ShowSettings(bool files = false)
     {
         if (_settings == null)
         {
@@ -131,7 +131,7 @@ public sealed partial class MainWindow
                 options = new("", "", false);
                 Status("配置读取失败，请重新保存");
             }
-            _settings = new VoiceSettingsWindow(options, AppTitleBar.XamlRoot.RasterizationScale, _cloud, this);
+            _settings = new VoiceSettingsWindow(options, GetDpiForWindow(_hwnd) / 96.0, _cloud, this);
             SetTopmost(false);
             _settings.Closed += (_, _) =>
             {
@@ -139,7 +139,10 @@ public sealed partial class MainWindow
                 SetTopmost(PinButton.IsChecked == true);
             };
         }
+        if (_settings.AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized } presenter)
+            presenter.Restore();
         _settings.Activate();
+        if (files) _settings.ShowFiles();
     }
 
     private void NewMic_Click(object sender, RoutedEventArgs e) => ToggleVoice(clearFirst: true);

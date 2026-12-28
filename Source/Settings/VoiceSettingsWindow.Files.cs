@@ -59,29 +59,24 @@ public sealed partial class VoiceSettingsWindow
         catch (OperationCanceledException) { }
     }
 
-    private void FileSelection_Changed(object sender, SelectionChangedEventArgs e) =>
-        FileActions.Visibility = FileResults.SelectedItem != null ? Visibility.Visible : Visibility.Collapsed;
-
     private void FileQuery_KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key == VirtualKey.Enter) { e.Handled = true; RunFileAction("open"); }
+        if (e.OriginalSource is Button) return;
+        if (e.Key == VirtualKey.Enter) { e.Handled = true; RunFileAction(FileResults.SelectedItem, "open"); }
         else if (ReferenceEquals(sender, FileQuery) && e.Key == VirtualKey.Down && FileResults.SelectedItem != null)
             FileResults.Focus(FocusState.Keyboard);
     }
 
-    private void FileResults_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
-    {
-        if ((e.OriginalSource as FrameworkElement)?.DataContext is FileHit hit && hit == FileResults.SelectedItem as FileHit)
-            RunFileAction("open");
-    }
+    private void FileResults_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e) =>
+        RunFileAction(((FrameworkElement)sender).DataContext, "open");
 
-    private void OpenFile_Click(object sender, RoutedEventArgs e) => RunFileAction("open");
-    private void LocateFile_Click(object sender, RoutedEventArgs e) => RunFileAction("locate");
-    private void CopyPath_Click(object sender, RoutedEventArgs e) => RunFileAction("copy");
+    private void OpenFile_Click(object sender, RoutedEventArgs e) => RunFileAction(((Button)sender).DataContext, "open");
+    private void LocateFile_Click(object sender, RoutedEventArgs e) => RunFileAction(((Button)sender).DataContext, "locate");
+    private void CopyPath_Click(object sender, RoutedEventArgs e) => RunFileAction(((Button)sender).DataContext, "copy");
 
-    private void RunFileAction(string action)
+    private void RunFileAction(object? item, string action)
     {
-        if (FileResults.SelectedItem is not FileHit hit) return;
+        if (item is not FileHit hit) return;
         try
         {
             var path = hit.FullPath;
